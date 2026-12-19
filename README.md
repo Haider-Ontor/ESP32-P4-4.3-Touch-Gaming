@@ -38,8 +38,8 @@ All of the following was built, flashed and tested on the real board, except the
 - Credits are earned during a level. Gold is earned by winning levels and spent in the **Armory** to unlock turrets and buy perks (Sharper Ammo, War Chest, Thick Walls).
 - A world map with a 3-star rating per level, a pause menu (resume, restart, quit) and a saved game.
 
-#### 62-level update (built, not yet tested on the board)
-This update is written and compiles for the ESP32-P4 with zero warnings, but it has **not been flashed or played on hardware yet**. See [Hardware QC checklist](#hardware-qc-checklist-for-the-62-level-update).
+#### 62-level update (flashed, gameplay not yet tested on the board)
+This update compiles for the ESP32-P4 with zero warnings. It has been flashed, and the board boots to the desktop with all three games at 59.9 fps. **The new levels and features have not been played or self-tested on the board yet.** See [Hardware QC checklist](#hardware-qc-checklist-for-the-62-level-update).
 
 - **50 new levels in 3 biomes**, on a world map split into 4 pages (Classic, Snow, Jungle, Dune):
   - **Snow (13–28):** Frost Pass, Glacier Ridge, Ice Caverns and Frozen Outpost, with frozen lakes. Tanks drive slower on ice.
@@ -94,7 +94,7 @@ An original fighting game in the style of late-80s arcade fighters.
 - Fighter: hits on both sides take health, knockdowns happen, the CPU attacks and wins rounds.
 - Tic-Tac-Toe: moves for both sides and the CPU's replies.
 - **Not yet tested**: a full 4-opponent fighter run from start to finish, so the difficulty curve is unchecked.
-- **Not yet tested on hardware**: the whole Iron Bastion 62-level update (see below).
+- **Not yet tested on hardware**: the Iron Bastion 62-level gameplay and self-test (the firmware is flashed and boots; see below).
 
 ### Hardware QC checklist for the 62-level update
 Offline checks already done:
