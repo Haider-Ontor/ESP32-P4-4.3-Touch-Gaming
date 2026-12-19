@@ -126,11 +126,31 @@ static const tier_t TIERS[3] = {
 
 /* ---------------------------------------------------------------- finish-line tank */
 #define TANK_COST        150       /* credits, manual deploy from the tent */
+#define TANK_TRAPS_COST  100       /* extra: the tank lays traps along its route */
 #define TANK_COOLDOWN    12.0f     /* between manual deploys */
 #define TANK_MAX         2
 #define TANK_SPEED       28.0f     /* x0.85 on snow maps (ice) */
-#define TANK_HP          320.0f    /* scaled by 1 + 0.5*(hp_mult-1) */
-#define TANK_CRUSH       140.0f
-#define TANK_CRUSH_BIG   500.0f    /* against bosses and semi-bosses */
+#define TANK_HP          200.0f    /* scaled by 1 + 0.5*(hp_mult-1) and the tank's armory level */
+#define TANK_CRUSH       50.0f     /* ramming damage (was 140: the tank was too strong) */
+#define TANK_CRUSH_BIG   120.0f    /* against bosses and semi-bosses */
 #define TANK_HIT_CD      0.6f      /* per-enemy contact cooldown (no double hits) */
-#define TANK_FREE_AT     0.75f     /* free tank once per wave when an enemy passes 75% of the path */
+#define TANK_FREE_AT     0.75f     /* one free tank per level when an enemy passes 75% of the path */
+#define TANK_GUN_RATE    1.0f      /* cannon: one shell per second */
+#define TANK_GUN_RANGE   64.0f
+#define TANK_GUN_DMG     24.0f     /* x level scale x armory level */
+#define TANK_GUN_SPLASH  10.0f
+/* traps laid by a tank with the trap launcher, every TRAP_GAP px of its route */
+#define TRAP_GAP         34.0f
+#define TRAP_MAX         32
+#define TRAP_BEAR_DMG    50.0f     /* level 1: bear trap, one enemy, holds it 1.2 s */
+#define TRAP_BEAR_HOLD   1.2f
+#define TRAP_MINE_DMG    80.0f     /* level 2: mine, small blast */
+#define TRAP_MINE_R      14.0f
+#define TRAP_MINE3_R     26.0f     /* level 3: wider blast */
+/* enemies get tougher with every wave of a level, on top of the per-level scaling */
+#define WAVE_HP_STEP     0.07f     /* normal enemies +7% HP per wave */
+#define WAVE_HP_STEP_BIG 0.03f     /* bosses +3% per wave */
+#define WAVE_SPEED_STEP  0.012f    /* +1.2% speed per wave */
+#define WAVES_MIN        6         /* each level rolls 6..12 waves */
+#define WAVES_MAX        12
+#define BANK_RATE        1.0f      /* leftover credits added to central gold on a win */

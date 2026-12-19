@@ -19,6 +19,7 @@ typedef struct {
 
 void     plat_get_touch(touch_state_t *t);   /* coordinates in 400x240 space */
 void     plat_present(void);
+void     plat_set_hires(bool on);           /* native 800x480 rendering (gfx scale 2) */
 uint32_t plat_ms(void);
 
 /* Sound: a small pool of synth voices.

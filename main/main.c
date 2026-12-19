@@ -20,8 +20,10 @@
 #include "bsp/display.h"
 #include "bsp/touch.h"
 #include "platform.h"
+#include "gfx.h"
 #include "app_switch.h"
 #include "driver/uart.h"
+#include "driver/ppa.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -39,6 +41,69 @@ static uint16_t *s_fb[3];
 static int s_fb_count, s_fb_index;
 static SemaphoreHandle_t s_vsync;
 static uint16_t *s_bufs[2];
+static uint16_t *s_hbufs[2];      /* native 800x480 buffers for hi-res games */
+static bool s_rot_hires;
+static ppa_client_handle_t s_ppa;  /* hi-res rotation on the PPA (DMA), keeps core 0 free */
+static int s_ppa_angle = -1;       /* calibrated angle, -1 = use the CPU */
+
+static bool ppa_rotate(const uint16_t *src, uint16_t *dst, int angle)
+{
+    ppa_srm_oper_config_t op = {
+        .in = { .buffer = src, .pic_w = SCR_W * 2, .pic_h = SCR_H * 2, .block_w = SCR_W * 2, .block_h = SCR_H * 2,
+                .srm_cm = PPA_SRM_COLOR_MODE_RGB565 },
+        .out = { .buffer = dst, .buffer_size = PHYS_W * PHYS_H * 2, .pic_w = PHYS_W, .pic_h = PHYS_H,
+                 .srm_cm = PPA_SRM_COLOR_MODE_RGB565 },
+        .rotation_angle = (ppa_srm_rotation_angle_t)angle,
+        .scale_x = 1.0f, .scale_y = 1.0f,
+        .mode = PPA_TRANS_MODE_BLOCKING,
+    };
+    return ppa_do_scale_rotate_mirror(s_ppa, &op) == ESP_OK;
+}
+
+/* CPU reference: native 800x480 -> 480x800, px = 479 - ny, py = nx */
+static void cpu_rotate_hires(const uint16_t *scr, uint16_t *fb)
+{
+    enum { HW = SCR_W * 2, HH = SCR_H * 2, T2 = 32 };
+    for (int ny0 = 0; ny0 < HH; ny0 += T2) {
+        for (int nx0 = 0; nx0 < HW; nx0 += T2) {
+            for (int nx = nx0; nx < nx0 + T2; nx++) {
+                uint16_t *d = fb + nx * PHYS_W + (PHYS_W - (ny0 + T2));
+                const uint16_t *src = scr + (ny0 + T2 - 1) * HW + nx;
+                for (int k = 0; k < T2; k++) { d[k] = *src; src -= HW; }
+            }
+        }
+    }
+}
+
+/* pick the PPA angle whose output matches the CPU rotation exactly (the PPA rotates CCW) */
+static void ppa_calibrate(void)
+{
+    ppa_client_config_t cc = { .oper_type = PPA_OPERATION_SRM, .max_pending_trans_num = 1 };
+    if (ppa_register_client(&cc, &s_ppa) != ESP_OK) { ESP_LOGW(TAG, "PPA unavailable, CPU rotation"); return; }
+    size_t n = PHYS_W * PHYS_H;
+    uint16_t *pat = s_hbufs[1];
+    uint16_t *ref = heap_caps_aligned_alloc(128, n * 2, MALLOC_CAP_SPIRAM);
+    uint16_t *out = heap_caps_aligned_alloc(128, n * 2, MALLOC_CAP_SPIRAM);
+    if (!ref || !out) { free(ref); free(out); ESP_LOGW(TAG, "PPA calibration: no memory"); return; }
+    for (int y = 0; y < SCR_H * 2; y++)
+        for (int x = 0; x < SCR_W * 2; x++) pat[y * SCR_W * 2 + x] = (uint16_t)((x * 37) ^ (y * 101) ^ (x * y));
+    cpu_rotate_hires(pat, ref);
+    const int angles[2] = { PPA_SRM_ROTATION_ANGLE_270, PPA_SRM_ROTATION_ANGLE_90 };
+    for (int a = 0; a < 2 && s_ppa_angle < 0; a++) {
+        memset(out, 0, n * 2);
+        int64_t t0 = esp_timer_get_time();
+        if (!ppa_rotate(pat, out, angles[a])) continue;
+        int64_t us = esp_timer_get_time() - t0;
+        size_t bad = 0;
+        for (size_t i = 0; i < n; i++) bad += out[i] != ref[i];
+        ESP_LOGI(TAG, "PPA angle %d: %u mismatches, %lld us", angles[a] * 90, (unsigned)bad, us);
+        if (bad == 0) s_ppa_angle = angles[a];
+    }
+    free(ref);
+    free(out);
+    memset(pat, 0, n * 2);
+    if (s_ppa_angle < 0) ESP_LOGW(TAG, "PPA output does not match, CPU rotation");
+}
 static uint16_t *s_rot_src;
 static SemaphoreHandle_t s_rot_req, s_rot_done;
 static int64_t s_t_rot;
@@ -62,6 +127,10 @@ static void rotate_task(void *arg)
         uint16_t *fb = s_fb[s_fb_index];
         s_fb_index = (s_fb_index + 1) % s_fb_count;
         const uint16_t *scr = s_rot_src;
+        if (s_rot_hires) {
+            if (s_ppa_angle < 0 || !ppa_rotate(scr, fb, s_ppa_angle)) cpu_rotate_hires(scr, fb);
+            goto rotated;
+        }
         enum { T = 16 };
         for (int ly0 = 0; ly0 < SCR_H; ly0 += T) {
             for (int lx0 = 0; lx0 < SCR_W; lx0 += T) {
@@ -80,6 +149,7 @@ static void rotate_task(void *arg)
                 }
             }
         }
+    rotated:
         s_t_rot += esp_timer_get_time() - t0;
         xSemaphoreTake(s_vsync, pdMS_TO_TICKS(40));
         esp_lcd_panel_draw_bitmap(s_panel, 0, 0, PHYS_W, PHYS_H, fb);
@@ -88,12 +158,33 @@ static void rotate_task(void *arg)
 }
 
 static volatile bool s_snap_req;
-static uint16_t *s_snap;
+static uint16_t *s_snap;               /* sized for the native buffer */
+static int s_snap_w, s_snap_h;
+
+/* switch the current game between 400x240 (scaled 2x) and native 800x480 rendering */
+void plat_set_hires(bool on)
+{
+    if (on == (g_gs == 2)) return;
+    if (on && !s_hbufs[0]) {
+        for (int i = 0; i < 2; i++) {
+            s_hbufs[i] = heap_caps_aligned_alloc(128, SCR_W * SCR_H * 4 * sizeof(uint16_t), MALLOC_CAP_SPIRAM);
+            if (!s_hbufs[i]) { ESP_LOGE(TAG, "no memory for hi-res buffers"); return; }
+            memset(s_hbufs[i], 0, SCR_W * SCR_H * 4 * sizeof(uint16_t));
+        }
+        ppa_calibrate();
+    }
+    xSemaphoreTake(s_rot_done, portMAX_DELAY);     /* let the frame in flight finish */
+    gfx_set_scale(on ? 2 : 1);
+    g_scr = on ? s_hbufs[0] : s_bufs[0];
+    xSemaphoreGive(s_rot_done);
+    ESP_LOGI(TAG, "render %s", on ? "800x480 native" : "400x240 x2");
+}
 
 void plat_present(void)
 {
     if (s_snap_req && s_snap) {          /* debug screenshot: copied by the game task itself */
-        memcpy(s_snap, g_scr, SCR_W * SCR_H * 2);
+        memcpy(s_snap, g_scr, (size_t)g_gw * g_gh * 2);
+        s_snap_w = g_gw; s_snap_h = g_gh;
         s_snap_req = false;
     }
     static int frames;
@@ -107,7 +198,9 @@ void plat_present(void)
     }
     xSemaphoreTake(s_rot_done, portMAX_DELAY);
     s_rot_src = g_scr;
-    g_scr = (g_scr == s_bufs[0]) ? s_bufs[1] : s_bufs[0];
+    s_rot_hires = g_gs == 2;
+    uint16_t **b = s_rot_hires ? s_hbufs : s_bufs;
+    g_scr = (g_scr == b[0]) ? b[1] : b[0];
     xSemaphoreGive(s_rot_req);
 }
 
@@ -117,9 +210,10 @@ uint32_t plat_ms(void)
 }
 
 /* ---------------- Debug console (USB serial) ----------------
- *   S        -> dump the last shown 400x240 frame as hex (for screenshots)
+ *   S / SF   -> dump the last shown frame as hex at 400x240 (SF: native 800x480 in hi-res games)
  *   T x y    -> inject a tap at (x, y) in 400x240 coordinates
  *   H x y ms -> hold a touch for ms milliseconds
+ *   M        -> print render scale and free memory
  *   X / XF   -> run the tower-defense self-test from the desktop (XF adds the 62-level soak) */
 volatile int g_selftest_req;
 static volatile int s_inj_x, s_inj_y;
@@ -139,28 +233,34 @@ static void debug_task(void *arg)
         if (line[0] == 'S') {
             /* ask the game task for a copy of the next presented frame (taking the display
              * semaphore from this low-priority task starves at 60 fps) */
-            if (!s_snap) s_snap = heap_caps_malloc(SCR_W * SCR_H * 2, MALLOC_CAP_SPIRAM);
+            if (!s_snap) s_snap = heap_caps_malloc(SCR_W * SCR_H * 4 * 2, MALLOC_CAP_SPIRAM);
             if (!s_snap) continue;
             s_snap_req = true;
             for (int i = 0; i < 100 && s_snap_req; i++) vTaskDelay(pdMS_TO_TICKS(10));
             if (s_snap_req) { s_snap_req = false; printf("SNAP_TIMEOUT\n"); continue; }
             const uint16_t *f = s_snap;
-            static char hex[SCR_W * 4 + 2];
-            printf("\nFRAME_BEGIN %d %d\n", SCR_W, SCR_H);
-            for (int y = 0; y < SCR_H; y++) {
-                for (int x = 0; x < SCR_W; x++) {
+            bool full = line[1] == 'F';                       /* SF: native resolution */
+            int step = full ? 1 : s_snap_w / SCR_W;
+            int w = s_snap_w / step, h = s_snap_h / step;
+            static char hex[SCR_W * 2 * 4 + 2];
+            printf("\nFRAME_BEGIN %d %d\n", w, h);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
                     static const char *H = "0123456789abcdef";
-                    uint16_t p = f[y * SCR_W + x];
+                    uint16_t p = f[(y * step) * s_snap_w + x * step];
                     hex[x * 4] = H[p >> 12]; hex[x * 4 + 1] = H[(p >> 8) & 15];
                     hex[x * 4 + 2] = H[(p >> 4) & 15]; hex[x * 4 + 3] = H[p & 15];
                 }
-                hex[SCR_W * 4] = 0;
+                hex[w * 4] = 0;
                 printf("%s\n", hex);
             }
             printf("FRAME_END\n");
         } else if (line[0] == 'X') {
             g_selftest_req = line[1] == 'F' ? 2 : 1;
             printf("OK selftest queued (%s)\n", line[1] == 'F' ? "full" : "quick");
+        } else if (line[0] == 'M') {
+            printf("MEM scale=%d psram_free=%u internal_free=%u\n", g_gs,
+                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
         } else if (line[0] == 'T' || line[0] == 'H') {
             int x = 0, y = 0, ms = 80;
             sscanf(line + 1, "%d %d %d", &x, &y, &ms);

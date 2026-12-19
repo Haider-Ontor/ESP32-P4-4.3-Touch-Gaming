@@ -72,6 +72,31 @@ This update compiles for the ESP32-P4 with zero warnings. It has been flashed, a
   - Leaking enemies cost 1 life, semi-bosses 5 and bosses 10.
 - **Save v2:** existing 12-level saves are migrated (gold, stars, unlocked levels, turrets and perks). If Level 12 was beaten, the Snow region opens. Stars use 2 bits per level (16 bytes for all 62 levels). The old v1 record is never overwritten, so it remains as a backup.
 
+#### Tank, traps and 2.5D update (flashed, self-test passes)
+Built with zero warnings and flashed to the board; the on-board self-test passes 15/15. Status of each check is listed under [Verified on hardware](#verified-on-hardware).
+
+- **Higher resolution:** the tower game now draws at the panel's native **800×480** instead of 400×240 scaled 2×. Game code keeps its 400×240 coordinates; the drawing library (`gfx.c`) rasterises shapes, the ground and the map at full resolution. Other games are unchanged.
+  - Frames are rotated onto the portrait panel by the ESP32-P4's **PPA** (pixel-processing accelerator, DMA) instead of the CPU. On first use the firmware rotates a test pattern both on the CPU and on the PPA, compares every pixel and picks the matching angle; if none matches it falls back to the CPU.
+  - Memory: two 768 KB render buffers in PSRAM plus a 768 KB background, about 2.3 MB of the 32 MB PSRAM.
+- **2.5D look:** turrets stand on raised stone pillars with a lit edge, shaded side and long shadow; build spots are raised slabs; the path is a sunken trench with a shadowed wall and a lit wall. The tank has tracks, road wheels and a rotating turret.
+- **Tank (weaker, but now fires):**
+  - Armour 320 → 200 HP, ramming 140 → 50 (bosses 500 → 120), knockback halved, and it takes more damage per hit.
+  - A **cannon fires one shell per second** at the enemy furthest along the path within 64 px (24 damage × level scale × tank level, small blast).
+  - The free emergency tank is now **once per level** instead of once per wave.
+- **Trap launcher (+100 credits):** tap the tent and choose **TANK (150)** or **+TRAPS (250)**. A tank with the launcher lays a trap every 34 px for as far as it drives:
+  - Level 1 **bear trap:** 50 damage to one enemy and holds it for 1.2 s.
+  - Level 2 **land mine:** 80 damage blast, radius 14.
+  - Level 3 **wide mine:** 80 damage blast, radius 26.
+  - Trap damage scales with the level the same way the tank does. Up to 32 traps on the map.
+- **Armory upgrades (gold):**
+  - **Tank level 1–3:** 250 G and 450 G. Level 2 is ×1.35 armour and ×1.4 cannon damage; level 3 is ×1.8 and ×2.
+  - **Traps level 1–3:** 300 G and 500 G (bear trap → mine → wide mine).
+  - **Weapon levels for every turret type:** 4 levels, +15% damage each, 150/300/450 G. Shown as pips on each card.
+- **Waves:** each level rolls **6–12 waves at random** on every attempt. Enemies get **stronger every wave** (+7% HP per wave for normal enemies, +3% for bosses, +1.2% speed), on top of the per-level scaling.
+- **Central inventory:** after a **won** level, all unused credits are added to your gold (`BANK_RATE` in `td_data.h`, currently 1:1). The victory screen shows how much was banked.
+- Save format unchanged in size (48 bytes): tank level, trap level and turret ranks use the save's spare bytes, so existing saves load as they are.
+- All new numbers are `#define`s in `main/td_data.h`.
+
 ### BRAWLERS '87 (1-on-1 fighter)
 An original fighting game in the style of late-80s arcade fighters.
 - You play **KAI** through a ladder of four opponents, each with a different fighting style and AI:
@@ -94,7 +119,11 @@ An original fighting game in the style of late-80s arcade fighters.
 - Fighter: hits on both sides take health, knockdowns happen, the CPU attacks and wins rounds.
 - Tic-Tac-Toe: moves for both sides and the CPU's replies.
 - **Not yet tested**: a full 4-opponent fighter run from start to finish, so the difficulty curve is unchecked.
-- **Not yet tested on hardware**: the Iron Bastion 62-level gameplay and self-test (the firmware is flashed and boots; see below).
+- **On-board self-test (2026-12-19), latest firmware: 15 of 15 pass** (`SELFTEST DONE fails=0`): save migration, 62-level table, overcharge timing, drone cycle, tank vs semi-boss, tank vs pack, leak scoring, wave count 6–12, per-wave scaling, tank cannon (5 shells in 5 s), trap laying (21 traps over 718 px), bear trap, mines, turret ranks, semi-boss abilities.
+  - The self-test found a real bug, now fixed: a tank and a boss it was holding back settled exactly 9 px apart and never touched, so neither took damage.
+- **Not yet confirmed on hardware**: the tower game at full 800×480, the accelerator (PPA) rotation calibration, and its frame rate. An earlier build that rotated on the CPU ran the tower game at 40 fps, which is why rotation was moved to the PPA. The other games still run at 59.9 fps.
+- **Not yet run**: the full 62-level bot soak (`XF`); the board was in a game when it was sent.
+- **Not yet played by hand**: the new levels, the tent menu, the armory upgrades and the look of the 2.5D graphics.
 
 ### Hardware QC checklist for the 62-level update
 Offline checks already done:
@@ -174,7 +203,9 @@ The firmware listens on the USB serial port at 115200 baud. This makes it possib
 |---|---|
 | `T x y ms` | Tap at (x, y) in 400×240 coordinates |
 | `H x y ms` | Hold at (x, y) for `ms` milliseconds |
-| `S` | Dump the current frame as hex (about 35 s) |
+| `S` | Dump the current frame as hex at 400×240 (about 35 s) |
+| `SF` | Dump the frame at full 800×480 in the tower game |
+| `M` | Print render scale and free memory |
 
 Self-test commands: `X` (quick) and `XF` (full), sent from the desktop screen; see `tools/selftest.py`.
 
