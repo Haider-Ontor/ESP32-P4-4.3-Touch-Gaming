@@ -197,13 +197,20 @@ static void settings_screen(void)
         text(76, 150, "GAMES: TOWER, BRAWLERS '87,", 1, RGB(200, 200, 220));
         text(76, 164, "TIC TAC TOE. BACK/PAUSE = DESKTOP", 1, RGB(200, 200, 220));
 
-        round_rect(150, 200, 100, 28, 8, RGB(200, 60, 60));
-        text_center(200, 210, "BACK", 2, WHITE);
+        round_rect(90, 200, 100, 28, 8, RGB(60, 140, 200));
+        text_center(140, 210, "TEST", 2, WHITE);
+        round_rect(210, 200, 100, 28, 8, RGB(200, 60, 60));
+        text_center(260, 210, "BACK", 2, WHITE);
         plat_present();
 
         if (tap_in(70, 95, 56, 36)) { snd_set_volume(snd_get_volume() - 10); snd_play(500, 500, 60, 0, 0.5f); }
         if (tap_in(274, 95, 56, 36)) { snd_set_volume(snd_get_volume() + 10); snd_play(800, 800, 60, 0, 0.5f); }
-        if (tap_in(140, 190, 120, 48)) {
+        if (tap_in(84, 192, 112, 44)) {          /* sound test: rising chord */
+            snd_play(523, 523, 400, 0, 0.8f);
+            snd_play(659, 659, 400, 0, 0.8f);
+            snd_play(784, 1568, 600, 0, 0.8f);
+        }
+        if (tap_in(204, 192, 112, 44)) {
             int v = snd_get_volume();
             plat_save("volume", &v, sizeof(v));
             return;

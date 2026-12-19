@@ -97,6 +97,14 @@ Built with zero warnings and flashed to the board; the on-board self-test passes
 - Save format unchanged in size (48 bytes): tank level, trap level and turret ranks use the save's spare bytes, so existing saves load as they are.
 - All new numbers are `#define`s in `main/td_data.h`.
 
+#### Polish update
+- **Sound:** the tower game made sound all along, but most effects (explosions, cannon, tank, bombs) were 30–150 Hz, below what the board's small speaker can play. They are now lifted into the audible range and 40% louder; the whole mixer is about twice as loud with a soft clipper; Settings has a **TEST** button.
+- **Waves:** 4–8 per level (random), down from 6–12.
+- **Upgrade levels are visible:** level 2 towers get steel bands, an armoured collar and a blue pennant; level 3 get gold trim, a red banner and glowing gems. Weapons change too: longer and extra barrels, a bigger laser crystal, extra fuel tanks, a wider mortar, a third rocket pod.
+- **Enemies redrawn** with shading and detail (goblin, skeleton, wolf, bat, orc, knight); health bars only appear once an enemy is hurt and change colour as it weakens.
+- **Level 3 tank** drops **4 riflemen** who advance down the path: 30-round magazine, 4 rounds per second, 2.5 s reload; enemies in contact hurt them.
+- **Bigger build and upgrade windows** in the middle of the screen, with turret names, prices, damage and range before → after the upgrade.
+
 ### BRAWLERS '87 (1-on-1 fighter)
 An original fighting game in the style of late-80s arcade fighters.
 - You play **KAI** through a ladder of four opponents, each with a different fighting style and AI:

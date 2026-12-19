@@ -139,6 +139,16 @@ static const tier_t TIERS[3] = {
 #define TANK_GUN_RANGE   64.0f
 #define TANK_GUN_DMG     24.0f     /* x level scale x armory level */
 #define TANK_GUN_SPLASH  10.0f
+/* level-3 tank: deploys 4 riflemen who advance down the path */
+#define SOLDIERS_PER_TANK 4
+#define SOLDIER_MAX      8
+#define SOLDIER_HP       70.0f     /* x tank scale */
+#define SOLDIER_SPEED    20.0f
+#define SOLDIER_RANGE    58.0f
+#define SOLDIER_MAG      30        /* rounds per magazine */
+#define SOLDIER_RATE     4.0f      /* rounds per second */
+#define SOLDIER_RELOAD   2.5f      /* seconds */
+#define SOLDIER_DMG      7.0f      /* per round, x tank scale */
 /* traps laid by a tank with the trap launcher, every TRAP_GAP px of its route */
 #define TRAP_GAP         34.0f
 #define TRAP_MAX         32
@@ -151,6 +161,6 @@ static const tier_t TIERS[3] = {
 #define WAVE_HP_STEP     0.07f     /* normal enemies +7% HP per wave */
 #define WAVE_HP_STEP_BIG 0.03f     /* bosses +3% per wave */
 #define WAVE_SPEED_STEP  0.012f    /* +1.2% speed per wave */
-#define WAVES_MIN        6         /* each level rolls 6..12 waves */
-#define WAVES_MAX        12
+#define WAVES_MIN        4         /* each level rolls 4..8 waves */
+#define WAVES_MAX        8
 #define BANK_RATE        1.0f      /* leftover credits added to central gold on a win */

@@ -24,6 +24,7 @@
 #include "app_switch.h"
 #include "driver/uart.h"
 #include "driver/ppa.h"
+#include "driver/gpio.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -107,6 +108,7 @@ static void ppa_calibrate(void)
 static uint16_t *s_rot_src;
 static SemaphoreHandle_t s_rot_req, s_rot_done;
 static int64_t s_t_rot;
+static volatile int s_snd_calls, s_snd_peak;   /* sound diagnostics, shown in the fps log */
 
 /* ---------------- Display ---------------- */
 static bool IRAM_ATTR on_refresh_done(esp_lcd_panel_handle_t panel, esp_lcd_dpi_panel_event_data_t *edata, void *ctx)
@@ -191,7 +193,10 @@ void plat_present(void)
     static int64_t t0;
     int64_t now = esp_timer_get_time();
     if (++frames == 600) {
-        ESP_LOGI(TAG, "%.1f fps, rotate %lld us/frame", frames * 1e6f / (now - t0), s_t_rot / frames);
+        ESP_LOGI(TAG, "%.1f fps, rotate %lld us/frame, sound calls %d peak %d", frames * 1e6f / (now - t0), s_t_rot / frames,
+                 s_snd_calls, s_snd_peak);
+        s_snd_calls = 0;
+        s_snd_peak = 0;
         frames = 0;
         t0 = now;
         s_t_rot = 0;
@@ -308,6 +313,7 @@ static int s_volume = 70;
 void snd_play(float freq0, float freq1, int ms, float noise, float vol)
 {
     int n = SR * ms / 1000;
+    s_snd_calls++;
     if (n <= 0) return;
     portENTER_CRITICAL(&s_snd_lock);
     int best = 0;
@@ -358,10 +364,12 @@ static void audio_task(void *arg)
         }
         portEXIT_CRITICAL(&s_snd_lock);
         for (int i = 0; i < N; i++) {
-            float out = mix[i] * 0.3f;
+            float out = mix[i] * 0.6f;
+            out = out / (1.0f + fabsf(out) * 0.35f);      /* soft clip: louder without harsh clipping */
             if (out > 1) out = 1;
             if (out < -1) out = -1;
-            int16_t smp = (int16_t)(out * 24000);
+            int16_t smp = (int16_t)(out * 30000);
+            if (abs(smp) > s_snd_peak) s_snd_peak = abs(smp);
             buf[i * 2] = smp;
             buf[i * 2 + 1] = smp;
         }
@@ -382,9 +390,15 @@ static void audio_init(void)
         s_spk = NULL;
         return;
     }
-    int vol = 70;
+    esp_codec_dev_set_out_mute(s_spk, false);
+    int vol = 80;
     plat_load("volume", &vol, sizeof(vol));
+    if (vol < 10) vol = 80;              /* never boot silent */
     snd_set_volume(vol);
+    /* the speaker amplifier (NS4150B) enable: the codec driver drives it, force it on as well */
+    gpio_set_direction(GPIO_NUM_53, GPIO_MODE_OUTPUT);
+    gpio_set_level(GPIO_NUM_53, 1);
+    ESP_LOGI(TAG, "speaker on, volume %d%%", vol);
     xTaskCreatePinnedToCore(audio_task, "audio", 4096, NULL, 6, NULL, 0);
 }
 

@@ -19,7 +19,16 @@
 
 /* the on-device self-test runs the simulation silently */
 static bool td_mute;
-#define snd_play(...) do { if (!td_mute) (snd_play)(__VA_ARGS__); } while (0)
+/* Small speaker: almost nothing below ~250 Hz is audible, and many of this game's effects
+ * (explosions, cannon, tank) were 30-150 Hz. Lift low notes an octave or two and boost a bit. */
+static float td_audible(float f) { while (f > 0 && f < 260) f *= 2; return f; }
+static void td_snd(float f0, float f1, int ms, float noise, float vol)
+{
+    if (td_mute) return;
+    float v = vol * 1.4f;
+    (snd_play)(td_audible(f0), td_audible(f1), ms < 40 ? 40 : ms, noise, v > 1 ? 1 : v);
+}
+#define snd_play td_snd
 
 #define PI 3.14159265f
 #define MAX_EN 96
@@ -300,6 +309,14 @@ static float hp_mult;           /* level_hp_mult(level) * tier hp */
 static float oc_timer;          /* overcharge cycle clock (game time, stops when paused) */
 static bool oc_active;
 static tank_t tanks[TANK_MAX];
+typedef struct {
+    bool alive;
+    float s, off, x, y, hp, maxhp;
+    float cd, reload, vis, anim, ang;
+    int ammo, target;
+} soldier_t;
+static soldier_t soldiers[SOLDIER_MAX];
+static void spawn_soldiers(float s0);
 static trap_t traps[TRAP_MAX];
 static bool tent_menu;           /* tent tapped: choose tank / tank + traps */
 static float tank_cool;
@@ -804,6 +821,7 @@ static void start_level(int l)
     memset(ft, 0, sizeof(ft));
     memset(tanks, 0, sizeof(tanks));
     memset(traps, 0, sizeof(traps));
+    memset(soldiers, 0, sizeof(soldiers));
     tent_menu = false;
     npt = 0;
     for (int i = 0; i < MAX_TW; i++) spot_tower[i] = -1;
@@ -1363,6 +1381,7 @@ static bool spawn_tank_ex(bool with_traps)
         k->s = exit_s();
         k->maxhp = k->hp = TANK_HP * tank_scale() * tank_lvl_hp();
         k->traps = with_traps;
+        if (sv.tank_lvl >= 2) spawn_soldiers(k->s);
         k->next_drop = k->s - TRAP_GAP * 0.5f;
         k->gun_cd = 0.5f;
         path_at(k->s, &k->x, &k->y, NULL, NULL);
@@ -1375,6 +1394,79 @@ static bool spawn_tank_ex(bool with_traps)
 }
 
 static bool spawn_tank(void) { return spawn_tank_ex(false); }
+
+/* level-3 tank: four riflemen jump out behind it and advance down the path */
+static void spawn_soldiers(float s0)
+{
+    int n = 0;
+    for (int i = 0; i < SOLDIER_MAX && n < SOLDIERS_PER_TANK; i++) {
+        if (soldiers[i].alive) continue;
+        soldier_t *q = &soldiers[i];
+        memset(q, 0, sizeof(*q));
+        q->alive = true;
+        q->s = s0 + 10 + n * 7;
+        q->off = (n & 1) ? 4.5f : -4.5f;
+        q->maxhp = q->hp = SOLDIER_HP * tank_scale();
+        q->ammo = SOLDIER_MAG;
+        q->target = -1;
+        q->anim = n;
+        n++;
+    }
+}
+
+static void update_soldiers(float dt)
+{
+    for (int i = 0; i < SOLDIER_MAX; i++) {
+        soldier_t *q = &soldiers[i];
+        if (!q->alive) continue;
+        if (q->vis > 0) q->vis -= dt;
+        float px, py, tx, ty;
+        path_at(q->s, &px, &py, &tx, &ty);
+        q->x = px + tx * q->off;          /* tx, ty: path normal */
+        q->y = py + ty * q->off;
+        /* target: furthest-along enemy in range */
+        int tg = -1;
+        float bs = -1;
+        for (int j = 0; j < MAX_EN; j++) {
+            enemy_t *e = &en[j];
+            if (!e->alive) continue;
+            float dx = e->x - q->x, dy = e->y - q->y;
+            if (dx * dx + dy * dy > SOLDIER_RANGE * SOLDIER_RANGE) continue;
+            if (e->s > bs) { bs = e->s; tg = j; }
+        }
+        q->target = tg;
+        if (tg < 0) {                                         /* advance down the path */
+            q->s -= SOLDIER_SPEED * dt;
+            q->anim += dt * 8;
+            if (q->s <= 0) { q->alive = false; continue; }
+        } else {
+            q->ang = atan2f(en[tg].y - 5 - (q->y - 6), en[tg].x - q->x);
+        }
+        if (q->reload > 0) {
+            q->reload -= dt;
+            if (q->reload <= 0) q->ammo = SOLDIER_MAG;
+        } else if (tg >= 0) {
+            q->cd -= dt;
+            if (q->cd <= 0) {
+                q->cd += 1.0f / SOLDIER_RATE;
+                damage(&en[tg], SOLDIER_DMG * tank_scale(), false);
+                q->vis = 0.06f;
+                if (rnd() % 3 == 0) snd_play(1400, 700, 25, 0.7f, 0.18f);
+                if (--q->ammo <= 0) { q->reload = SOLDIER_RELOAD; q->cd = 0; snd_play(600, 900, 80, 0.2f, 0.2f); }
+            }
+        }
+        /* ground enemies in contact hurt the soldier */
+        for (int j = 0; j < MAX_EN; j++) {
+            enemy_t *e = &en[j];
+            if (!e->alive || EDEF[e->type].flying || fabsf(e->s - q->s) > 6) continue;
+            q->hp -= (is_big(e->type) ? 120.0f : 30.0f) * hp_mult * dt;
+        }
+        if (q->hp <= 0) {
+            q->alive = false;
+            for (int p = 0; p < 6; p++) particle(q->x, q->y - 4, rndr(-30, 30), rndr(-40, -5), 0.4f, RGB(120, 30, 30), 1, true);
+        }
+    }
+}
 
 static void drop_trap(float s)
 {
@@ -1569,6 +1661,7 @@ static int sim_step(float dt)
     update_enemies(dt);
     update_tanks(dt);
     update_traps(dt);
+    update_soldiers(dt);
     update_towers(dt);
     update_projectiles(dt);
     update_particles(dt);
@@ -1581,20 +1674,43 @@ static int sim_step(float dt)
  * ==================================================================================== */
 /* towers stand on raised stone pillars (2.5D): light from the top-left */
 
+/* pillar style shows the upgrade level: 1 stone, 2 steel-banded with a blue pennant,
+ * 3 gold-trimmed with a red banner and glowing gems */
 static void draw_base(int x, int y, int lvl)
 {
     ellipse_blend(x + 6, y + 3, 15, 5, BLACK);                     /* long cast shadow */
     int top = y - 8 - RAISE, h = y + 2 - top;
-    rect(x - 10, top, 20, h, RGB(120, 115, 125));                   /* front face */
-    rect(x + 4, top, 6, h, RGB(94, 90, 100));                       /* shaded side */
-    rect(x - 10, top, 2, h, RGB(152, 148, 158));                    /* lit edge */
+    uint16_t face = lvl >= 3 ? RGB(132, 122, 112) : RGB(120, 115, 125);
+    rect(x - 10, top, 20, h, face);                                  /* front face */
+    rect(x + 4, top, 6, h, shade565(face, 0.78f));                   /* shaded side */
+    rect(x - 10, top, 2, h, shade565(face, 1.25f));                  /* lit edge */
     for (int r = 0; r < 3; r++)
         for (int c = 0; c < 3; c++)
-            rect_outline(x - 9 + c * 6 + (r & 1) * 3, top + 3 + r * 5, 6, 5, RGB(84, 80, 90));
-    ellipse(x, y + 2, 10, 2, RGB(104, 100, 110));                   /* rounded foot */
-    ellipse(x, top, 10, 4, RGB(150, 146, 156));                     /* top slab */
-    ellipse(x, top - 1, 8, 3, RGB(176, 172, 182));
-    for (int i = 0; i < lvl; i++) disc(x - 4 + i * 4, y - 2, 1, RGB(255, 220, 60));
+            rect_outline(x - 9 + c * 6 + (r & 1) * 3, top + 3 + r * 5, 6, 5, shade565(face, 0.7f));
+    ellipse(x, y + 2, 10, 2, shade565(face, 0.85f));                 /* rounded foot */
+    if (lvl >= 2) {                                                  /* steel bands */
+        uint16_t band = lvl >= 3 ? RGB(220, 170, 40) : RGB(150, 160, 175);
+        rect(x - 10, top + 2, 20, 2, band);
+        rect(x - 10, y - 1, 20, 2, band);
+        rect(x - 10, top + 2, 2, 2, lvl >= 3 ? RGB(255, 230, 120) : RGB(210, 220, 230));
+        for (int k = -6; k <= 6; k += 6) pset(x + k, top + 3, RGB(60, 60, 70));
+    }
+    ellipse(x, top, 10, 4, lvl >= 3 ? RGB(200, 160, 50) : lvl >= 2 ? RGB(150, 156, 168) : RGB(150, 146, 156));   /* top slab */
+    ellipse(x, top - 1, 8, 3, lvl >= 3 ? RGB(240, 200, 80) : lvl >= 2 ? RGB(186, 192, 204) : RGB(176, 172, 182));
+    if (lvl >= 2) {                                                  /* pennant / banner on a pole */
+        uint16_t flag = lvl >= 3 ? RGB(200, 30, 40) : RGB(50, 110, 220);
+        thick_line(x - 9.5f, top - 1, x - 9.5f, top - 13, 1, RGB(90, 70, 50));
+        float wv = sinf(game_time * 4 + x) * 1.5f;
+        tri(x - 9, top - 13, x - 1, top - 11 + wv, x - 9, top - 8, flag);
+        if (lvl >= 3) disc_f(x - 9.5f, top - 13.5f, 1, RGB(255, 220, 60));
+    }
+    if (lvl >= 3) {                                                  /* gems */
+        float g = 0.5f + 0.5f * sinf(game_time * 3 + x * 0.1f);
+        uint16_t gem = lerp565(RGB(180, 20, 60), RGB(255, 120, 160), g);
+        disc_f(x - 4, top + 8, 1.3f, gem);
+        disc_f(x + 2, top + 8, 1.3f, gem);
+    }
+    for (int i = 0; i < lvl; i++) disc_f(x - 4 + i * 4 + 0.5f, y - 1.5f, 1.2f, RGB(255, 220, 60));
 }
 
 static void draw_drone_sprite(float x, float y, float spin, bool firing, float ang)
@@ -1630,6 +1746,10 @@ static void draw_tower(tower_t *t)
     int hx = x, hy = y - 11 - RAISE;
     if (oc_active) disc_blend(x, hy, 10, RGB(255, 170, 40));        /* overcharge glow */
     if (t->slow_t > 0) disc_blend(x, hy, 8, RGB(170, 220, 255));   /* frozen by a yeti */
+    if (t->type != T_DRONE && t->lvl >= 2) {                        /* armoured collar under the head */
+        ellipse_f(hx + 0.5f, hy + 3.5f, 8.5f, 3.5f, t->lvl >= 3 ? RGB(170, 130, 40) : RGB(90, 96, 108));
+        ellipse_f(hx + 0.5f, hy + 3, 7.5f, 2.6f, t->lvl >= 3 ? RGB(230, 190, 70) : RGB(140, 148, 162));
+    }
     switch (t->type) {
     case T_DRONE: {
         /* landing pad with an H; the drone sits on it while idle or refuelling */
@@ -1652,8 +1772,11 @@ static void draw_tower(tower_t *t)
         disc(hx, hy, 6, RGB(60, 70, 60));
         disc(hx - 1, hy - 1, 4, RGB(90, 105, 90));
         float px = -sa * 2, py = ca * 2;
-        thick_line(hx + px, hy + py, hx + px + ca * 11, hy + py + sa * 11, 2, RGB(30, 30, 30));
-        thick_line(hx - px, hy - py, hx - px + ca * 11, hy - py + sa * 11, 2, RGB(30, 30, 30));
+        float bl = 11 + t->lvl;                                     /* longer barrels per level */
+        thick_line(hx + px, hy + py, hx + px + ca * bl, hy + py + sa * bl, 2, RGB(30, 30, 30));
+        thick_line(hx - px, hy - py, hx - px + ca * bl, hy - py + sa * bl, 2, RGB(30, 30, 30));
+        if (t->lvl >= 2) thick_line(hx, hy, hx + ca * (bl + 1), hy + sa * (bl + 1), 2, RGB(45, 45, 50));   /* third barrel */
+        if (t->lvl >= 3) { disc_f(hx + ca * 4 + 0.5f, hy + sa * 4 + 0.5f, 2.2f, RGB(200, 160, 40)); }   /* gold ammo drum */
         if (t->fire_vis > 0) {
             disc((int)(hx + ca * 13), (int)(hy + sa * 13), 3, RGB(255, 240, 120));
             if (t->target >= 0 && en[t->target].alive)
@@ -1666,7 +1789,7 @@ static void draw_tower(tower_t *t)
         float bx = hx + ca * r * 0.5f, by = hy + 4 + sa * r * 0.35f;
         thick_line(hx, hy, bx, by, 3, RGB(110, 80, 50));
         disc(hx, hy, 4, RGB(90, 70, 50));
-        disc((int)bx, (int)by, 7, RGB(190, 195, 205));
+        disc((int)bx, (int)by, 7, t->lvl >= 3 ? RGB(230, 190, 80) : t->lvl >= 2 ? RGB(205, 215, 230) : RGB(190, 195, 205));
         for (int k = 0; k < 8; k++) {
             float ta = t->spin + k * PI / 4;
             tri(bx + cosf(ta) * 6, by + sinf(ta) * 6, bx + cosf(ta + 0.3f) * 9, by + sinf(ta + 0.3f) * 9,
@@ -1679,6 +1802,10 @@ static void draw_tower(tower_t *t)
         rect(hx - 5, hy - 6, 10, 10, RGB(170, 40, 30));
         rect(hx - 5, hy - 6, 3, 10, RGB(210, 70, 50));
         rect(hx - 5, hy - 2, 10, 1, RGB(60, 60, 60));
+        for (int k = 1; k < t->lvl; k++) {                          /* extra fuel tanks */
+            rect(hx - 9 + (k - 1) * 15, hy - 5, 3, 8, t->lvl >= 3 ? RGB(220, 170, 40) : RGB(120, 120, 130));
+            rect(hx - 9 + (k - 1) * 15, hy - 5, 1, 8, WHITE);
+        }
         thick_line(hx, hy, hx + ca * 10, hy + sa * 10, 3, RGB(70, 70, 75));
         if (t->fire_vis > 0) disc((int)(hx + ca * 11), (int)(hy + sa * 11), 2, RGB(255, 200, 60));
         break;
@@ -1686,8 +1813,9 @@ static void draw_tower(tower_t *t)
     case T_BOMB: {
         float recoil = t->fire_vis > 0 ? 2 : 0;
         float bx = hx + ca * (7 - recoil), by = hy - 3 + sa * (5 - recoil) - 3;
-        thick_line(hx, hy, bx, by, 8, RGB(40, 40, 48));
-        disc((int)bx, (int)by, 4, RGB(25, 25, 30));
+        thick_line(hx, hy, bx, by, 7 + t->lvl, t->lvl >= 3 ? RGB(70, 56, 30) : RGB(40, 40, 48));
+        disc((int)bx, (int)by, 3 + t->lvl / 2 + 1, RGB(25, 25, 30));
+        if (t->lvl >= 2) ring((int)bx, (int)by, 4 + t->lvl / 2, t->lvl >= 3 ? RGB(230, 190, 60) : RGB(150, 150, 160));
         disc((int)bx, (int)by, 2, BLACK);
         disc(hx, hy + 1, 5, RGB(110, 80, 50));
         disc(hx - 1, hy, 3, RGB(140, 105, 70));
@@ -1697,7 +1825,9 @@ static void draw_tower(tower_t *t)
         float glow = 0.5f + 0.5f * sinf(game_time * 6);
         rect(hx - 2, hy - 2, 4, 8, RGB(90, 90, 110));
         uint16_t cc = lerp565(RGB(60, 140, 255), RGB(160, 240, 255), glow);
-        tri(hx, hy - 14, hx - 5, hy - 6, hx + 5, hy - 6, cc);
+        float cs = 1.0f + 0.2f * (t->lvl - 1);                      /* crystal grows with level */
+        tri(hx, hy - 6 - 8 * cs, hx - 5 * cs, hy - 6, hx + 5 * cs, hy - 6, cc);
+        if (t->lvl >= 3) disc_blend(hx, hy - 9, 7, RGB(80, 180, 255));
         tri(hx, hy + 1, hx - 5, hy - 6, hx + 5, hy - 6, shade565(cc, 0.7f));
         pset(hx - 1, hy - 10, WHITE);
         if (t->fire_vis > 0 && t->target >= 0 && en[t->target].alive) {
@@ -1713,6 +1843,7 @@ static void draw_tower(tower_t *t)
         float px = -sa * 3, py = ca * 3;
         thick_line(hx + px, hy + py, hx + px + ca * 10, hy + py + sa * 10, 4, RGB(80, 100, 60));
         thick_line(hx - px, hy - py, hx - px + ca * 10, hy - py + sa * 10, 4, RGB(80, 100, 60));
+        if (t->lvl >= 2) thick_line(hx, hy, hx + ca * 12, hy + sa * 12, 4, t->lvl >= 3 ? RGB(150, 120, 50) : RGB(95, 115, 70));
         disc(hx, hy, 5, RGB(100, 120, 75));
         disc((int)(hx + px + ca * 10), (int)(hy + py + sa * 10), 1, RGB(230, 60, 40));
         disc((int)(hx - px + ca * 10), (int)(hy - py + sa * 10), 1, RGB(230, 60, 40));
@@ -1738,71 +1869,117 @@ static void draw_enemy(enemy_t *e)
     bool fl = e->flash > 0;
 #define C(col) (fl ? WHITE : (col))
     switch (e->type) {
-    case E_GOBLIN:
-        ellipse_blend(x, y + 1, 5, 2, BLACK);
+    case E_GOBLIN: {   /* green imp: big ears, leather vest, rusty dagger */
+        float bob = fabsf(sinf(e->anim)) * 0.8f;
+        ellipse_blend_f(x + 0.5f, y + 1.2f, 5.5f, 1.8f, BLACK);
         legs(x, y, e->anim, C(RGB(70, 50, 30)), 3);
-        rect(x - 3, y - 8, 6, 5, C(RGB(150, 90, 40)));
-        disc(x, y - 11, 3, C(RGB(110, 190, 70)));
-        tri(x - 3, y - 12, x - 7, y - 14, x - 3, y - 10, C(RGB(110, 190, 70)));
-        tri(x + 3, y - 12, x + 7, y - 14, x + 3, y - 10, C(RGB(110, 190, 70)));
-        pset(x + d, y - 11, RGB(255, 40, 40));
-        rect(x + d * 4, y - 9, 1, 5, C(RGB(180, 180, 190)));
+        rect(x - 3, y - 8, 6, 5, C(RGB(120, 70, 30)));
+        rect(x - 3, y - 8, 2, 5, C(RGB(160, 100, 50)));
+        rect(x - 3, y - 4, 6, 1, C(RGB(60, 40, 20)));                       /* belt */
+        float hy = y - 11 - bob;
+        tri(x - 2.5f, hy - 1, x - 8, hy - 4, x - 3, hy + 1.5f, C(RGB(90, 160, 60)));
+        tri(x + 2.5f, hy - 1, x + 8, hy - 4, x + 3, hy + 1.5f, C(RGB(90, 160, 60)));
+        disc_f(x + 0.5f, hy + 0.5f, 3.4f, C(RGB(110, 190, 70)));
+        disc_f(x - 0.3f, hy - 0.4f, 2.0f, C(RGB(140, 215, 95)));             /* lit cheek */
+        disc_f(x + d * 1.2f + 0.5f, hy, 0.9f, RGB(255, 230, 60));           /* eye */
+        pset_f(x + d * 1.2f + 0.5f, hy, RGB(140, 0, 0));
+        thick_line(x + d * 3.5f, y - 8, x + d * 5.5f, y - 3, 1.2f, C(RGB(190, 190, 200)));
+        pset_f(x + d * 3.4f, y - 8.2f, C(RGB(120, 80, 40)));
         break;
-    case E_SKELETON:
-        ellipse_blend(x, y + 1, 5, 2, BLACK);
+    }
+    case E_SKELETON: {   /* bones with rib shading, glowing eye sockets, bone club */
+        ellipse_blend_f(x + 0.5f, y + 1.2f, 5.5f, 1.8f, BLACK);
         legs(x, y, e->anim, C(RGB(220, 220, 210)), 4);
-        rect(x - 3, y - 10, 6, 6, C(RGB(225, 225, 215)));
-        for (int i = 0; i < 3; i++) hspan(y - 9 + i * 2, x - 3, x + 3, C(RGB(150, 150, 140)));
-        disc(x, y - 13, 3, C(RGB(240, 240, 230)));
-        pset(x - 1 + d, y - 13, BLACK);
-        pset(x + 1 + d, y - 13, BLACK);
-        rect(x + d * 4, y - 12, 1, 8, C(RGB(130, 100, 60)));
-        rect(x + d * 4 - 1, y - 12, 3, 1, C(RGB(130, 100, 60)));
-        break;
-    case E_WOLF: {
-        ellipse_blend(x, y + 1, 7, 2, BLACK);
-        int sw = (int)(sinf(e->anim * 1.5f) * 2);
-        rect(x - 5 + sw, y - 3, 2, 3, C(RGB(80, 80, 90)));
-        rect(x + 3 - sw, y - 3, 2, 3, C(RGB(80, 80, 90)));
-        ellipse(x, y - 5, 7, 3, C(RGB(120, 120, 130)));
-        disc(x + d * 7, y - 7, 3, C(RGB(130, 130, 140)));
-        tri(x + d * 6, y - 9, x + d * 7, y - 13, x + d * 8, y - 9, C(RGB(110, 110, 120)));
-        tri(x - d * 6, y - 6, x - d * 11, y - 9 + sw, x - d * 6, y - 4, C(RGB(110, 110, 120)));
-        pset(x + d * 8, y - 8, RGB(255, 220, 0));
+        rect(x - 3, y - 10, 6, 6, C(RGB(70, 66, 60)));                       /* dark torso cavity */
+        for (int r = 0; r < 3; r++) thick_line(x - 3, y - 9.5f + r * 2, x + 3, y - 9.5f + r * 2, 1, C(RGB(230, 228, 218)));
+        rect(x, y - 10, 1, 6, C(RGB(240, 240, 230)));                         /* spine */
+        disc_f(x + 0.5f, y - 12.8f, 3.4f, C(RGB(240, 240, 230)));
+        ellipse_f(x + 0.5f, y - 10.6f, 2.2f, 1.0f, C(RGB(215, 215, 205)));    /* jaw */
+        float g = 0.6f + 0.4f * sinf(game_time * 6 + x);
+        uint16_t eye = lerp565(RGB(60, 120, 255), RGB(160, 230, 255), g);
+        disc_f(x - 0.7f + d, y - 13, 0.9f, eye);
+        disc_f(x + 1.7f + d, y - 13, 0.9f, eye);
+        thick_line(x + d * 4, y - 13, x + d * 4, y - 4, 1.3f, C(RGB(225, 220, 200)));
+        disc_f(x + d * 4 + 0.5f, y - 13.5f, 1.5f, C(RGB(235, 230, 210)));
         break;
     }
-    case E_BAT: {
+    case E_WOLF: {   /* grey dire wolf with mane, snout and bushy tail */
+        ellipse_blend_f(x + 0.5f, y + 1.2f, 8, 2, BLACK);
+        float sw = sinf(e->anim * 1.5f) * 2;
+        thick_line(x - 4 + sw, y - 4, x - 4 + sw * 1.4f, y, 1.6f, C(RGB(80, 80, 90)));
+        thick_line(x + 4 - sw, y - 4, x + 4 - sw * 1.4f, y, 1.6f, C(RGB(80, 80, 90)));
+        thick_line(x - d * 6, y - 6, x - d * 11, y - 9 + sw * 0.5f, 3, C(RGB(110, 110, 122)));   /* tail */
+        ellipse_f(x + 0.5f, y - 5, 7, 3.2f, C(RGB(115, 115, 128)));
+        ellipse_f(x + 0.5f, y - 6, 6, 1.8f, C(RGB(150, 150, 162)));         /* back highlight */
+        ellipse_f(x + d * 4 + 0.5f, y - 6.5f, 3.5f, 3.2f, C(RGB(100, 100, 112)));   /* mane */
+        disc_f(x + d * 7 + 0.5f, y - 7.5f, 2.8f, C(RGB(135, 135, 148)));
+        ellipse_f(x + d * 9.5f + 0.5f, y - 6.5f, 2.2f, 1.3f, C(RGB(150, 150, 160)));   /* snout */
+        pset_f(x + d * 11.3f, y - 6.8f, BLACK);
+        tri(x + d * 6, y - 9, x + d * 6.5f, y - 13, x + d * 8, y - 9.5f, C(RGB(100, 100, 112)));
+        disc_f(x + d * 8 + 0.5f, y - 8.3f, 0.8f, RGB(255, 210, 0));
+        break;
+    }
+    case E_BAT: {   /* membrane wings with finger bones, fangs */
         float fy = y - 14 + sinf(e->anim * 2) * 2;
-        ellipse_blend(x, y + 1, 4, 1, BLACK);
+        ellipse_blend_f(x + 0.5f, y + 1, 4, 1.2f, BLACK);
         float wing = sinf(e->anim * 6) * 5;
-        tri(x, fy, x - 9, fy - 2 - wing, x - 6, fy + 3, C(RGB(110, 60, 140)));
-        tri(x, fy, x + 9, fy - 2 - wing, x + 6, fy + 3, C(RGB(110, 60, 140)));
-        disc(x, (int)fy, 3, C(RGB(80, 40, 100)));
-        pset(x - 1, (int)fy - 1, RGB(255, 60, 60));
-        pset(x + 1, (int)fy - 1, RGB(255, 60, 60));
+        tri(x, fy, x - 10, fy - 3 - wing, x - 6, fy + 3, C(RGB(100, 50, 130)));
+        tri(x, fy, x + 10, fy - 3 - wing, x + 6, fy + 3, C(RGB(100, 50, 130)));
+        thick_line(x, fy, x - 10, fy - 3 - wing, 0.8f, C(RGB(60, 30, 80)));
+        thick_line(x, fy, x + 10, fy - 3 - wing, 0.8f, C(RGB(60, 30, 80)));
+        disc_f(x + 0.5f, fy + 0.5f, 3.2f, C(RGB(75, 38, 95)));
+        disc_f(x, fy - 0.3f, 1.8f, C(RGB(110, 60, 135)));
+        tri(x - 2, fy - 2, x - 3, fy - 5, x - 0.5f, fy - 2.5f, C(RGB(75, 38, 95)));    /* ears */
+        tri(x + 3, fy - 2, x + 4, fy - 5, x + 1.5f, fy - 2.5f, C(RGB(75, 38, 95)));
+        disc_f(x - 0.6f, fy - 0.5f, 0.8f, RGB(255, 60, 60));
+        disc_f(x + 1.6f, fy - 0.5f, 0.8f, RGB(255, 60, 60));
+        pset_f(x, fy + 2, WHITE); pset_f(x + 1, fy + 2, WHITE);
         break;
     }
-    case E_ORC:
-        ellipse_blend(x, y + 1, 7, 3, BLACK);
+    case E_ORC: {   /* broad orc: shoulder pads, tusks, cleaver */
+        ellipse_blend_f(x + 0.5f, y + 1.5f, 7.5f, 2.6f, BLACK);
         legs(x, y, e->anim, C(RGB(70, 60, 40)), 4);
-        rect(x - 5, y - 12, 10, 8, C(RGB(110, 80, 50)));
-        disc(x, y - 15, 4, C(RGB(70, 140, 60)));
-        pset(x + d, y - 16, RGB(255, 40, 40));
-        pset(x + d * 2, y - 13, WHITE);
+        rect(x - 5, y - 12, 10, 8, C(RGB(100, 72, 45)));
+        rect(x - 5, y - 12, 3, 8, C(RGB(130, 96, 60)));
+        rect(x - 5, y - 6, 10, 2, C(RGB(60, 44, 28)));                       /* belt */
+        disc_f(x - 4.5f, y - 11.5f, 2.6f, C(RGB(120, 120, 130)));           /* shoulder pads */
+        disc_f(x + 5.5f, y - 11.5f, 2.6f, C(RGB(120, 120, 130)));
+        pset_f(x - 5, y - 12.5f, C(RGB(200, 200, 210)));
+        disc_f(x + 0.5f, y - 15, 4.2f, C(RGB(70, 140, 60)));
+        disc_f(x - 0.5f, y - 16, 2.6f, C(RGB(96, 170, 80)));
+        rect(x - 3, y - 17, 7, 1, C(RGB(40, 80, 34)));                       /* brow */
+        disc_f(x + d * 1.3f + 0.5f, y - 15.8f, 0.8f, RGB(255, 40, 40));
+        pset_f(x + d * 2.2f, y - 13, WHITE);                                 /* tusks */
+        pset_f(x - d * 0.4f, y - 13, WHITE);
         thick_line(x + d * 5, y - 14, x + d * 8, y - 4, 2, C(RGB(110, 80, 50)));
-        tri(x + d * 6, y - 16, x + d * 11, y - 15, x + d * 7, y - 11, C(RGB(190, 190, 200)));
+        tri(x + d * 6, y - 16, x + d * 11.5f, y - 15, x + d * 7, y - 10.5f, C(RGB(190, 190, 200)));
+        thick_line(x + d * 6.5f, y - 15.5f, x + d * 11, y - 14.8f, 0.7f, C(RGB(240, 240, 250)));
         break;
-    case E_KNIGHT:
-        ellipse_blend(x, y + 1, 6, 2, BLACK);
-        legs(x, y, e->anim, C(RGB(150, 150, 165)), 4);
-        rect(x - 4, y - 12, 8, 8, C(RGB(175, 178, 190)));
-        rect(x - 4, y - 12, 2, 8, C(RGB(210, 212, 225)));
-        disc(x, y - 15, 4, C(RGB(185, 188, 200)));
-        hspan(y - 15, x - 3 + d, x + 3 + d, BLACK);
-        rect(x - 1, y - 21, 2, 3, C(RGB(220, 40, 40)));
-        rect(x - d * 7, y - 12, 4, 7, C(RGB(60, 80, 170)));
-        rect(x + d * 5, y - 18, 1, 12, C(RGB(220, 220, 230)));
+    }
+    case E_KNIGHT: {   /* plate armour with plume, heater shield with crest, longsword */
+        ellipse_blend_f(x + 0.5f, y + 1.2f, 6.5f, 2.2f, BLACK);
+        legs(x, y, e->anim, C(RGB(140, 140, 155)), 4);
+        rect(x - 4, y - 12, 8, 8, C(RGB(165, 168, 182)));
+        rect(x - 4, y - 12, 2, 8, C(RGB(215, 218, 230)));
+        rect(x + 2, y - 12, 2, 8, C(RGB(130, 132, 146)));
+        rect(x - 4, y - 7, 8, 1, C(RGB(110, 112, 126)));
+        disc_f(x + 0.5f, y - 14.8f, 4.2f, C(RGB(180, 183, 196)));
+        disc_f(x - 0.6f, y - 16, 2.2f, C(RGB(225, 228, 238)));
+        thick_line(x - 3 + d, y - 15, x + 3 + d, y - 15, 1, BLACK);         /* visor slit */
+        float pw = sinf(e->anim * 0.8f) * 1.2f;
+        thick_line(x, y - 19, x - d * 4, y - 22 + pw, 2, C(RGB(220, 40, 40)));   /* plume */
+        disc_f(x - d * 4 + 0.5f, y - 22 + pw, 1.4f, C(RGB(240, 70, 60)));
+        /* shield */
+        float sx = x - d * 6;
+        tri(sx - 3, y - 12, sx + 3, y - 12, sx, y - 3, C(RGB(40, 70, 170)));
+        rect((int)sx - 3, y - 13, 6, 4, C(RGB(40, 70, 170)));
+        thick_line(sx, y - 12, sx, y - 5, 1, C(RGB(240, 210, 60)));
+        thick_line(sx - 2, y - 10, sx + 2, y - 10, 1, C(RGB(240, 210, 60)));
+        /* sword */
+        thick_line(x + d * 5, y - 7, x + d * 5, y - 19, 1.2f, C(RGB(225, 228, 240)));
+        thick_line(x + d * 3.5f, y - 8, x + d * 6.5f, y - 8, 1, C(RGB(200, 160, 50)));
         break;
+    }
     case E_OGRE: {
         ellipse_blend(x, y + 2, 16, 5, BLACK);
         int sw = (int)(sinf(e->anim) * 3);
@@ -1934,8 +2111,12 @@ static void draw_enemy(enemy_t *e)
     if (!is_big(e->type)) {
         int top = y - (e->type == E_BAT ? 22 : e->type == E_ORC || e->type == E_KNIGHT ? 24 : 19);
         int w = 12;
-        rect(x - w / 2, top, w, 2, RGB(60, 0, 0));
-        rect(x - w / 2, top, (int)(w * fmaxf(0, e->hp) / e->maxhp + 0.5f), 2, RGB(230, 40, 40));
+        float k = fmaxf(0, e->hp) / e->maxhp;
+        if (k < 0.999f) {                                    /* only once hurt: less clutter */
+            rect(x - w / 2 - 1, top - 1, w + 2, 4, RGB(20, 10, 10));
+            rect(x - w / 2, top, w, 2, RGB(70, 10, 10));
+            rect(x - w / 2, top, (int)(w * k + 0.5f), 2, k > 0.5f ? RGB(80, 210, 60) : k > 0.25f ? RGB(240, 190, 40) : RGB(235, 50, 40));
+        }
     }
 }
 
@@ -2006,6 +2187,34 @@ static void draw_tank(const tank_t *k)
     rect((int)x - w / 2, (int)y - 20, (int)(w * fmaxf(0, k->hp) / k->maxhp + 0.5f), 2, RGB(60, 220, 80));
 }
 
+static void draw_soldier(const soldier_t *q)
+{
+    float x = q->x, y = q->y;
+    int d = (q->target >= 0 ? cosf(q->ang) : -1.0f) >= 0 ? 1 : -1;
+    ellipse_blend_f(x + 0.5f, y + 1, 3.5f, 1.3f, BLACK);
+    float sw = q->target >= 0 ? 0 : sinf(q->anim) * 1.5f;
+    thick_line(x - 1, y - 3, x - 1 + sw, y, 1.2f, RGB(50, 60, 40));          /* legs */
+    thick_line(x + 1, y - 3, x + 1 - sw, y, 1.2f, RGB(50, 60, 40));
+    rect((int)x - 2, (int)y - 7, 4, 4, RGB(80, 100, 60));                      /* body */
+    disc_f(x + 0.5f, y - 8.5f, 1.8f, RGB(230, 190, 150));                      /* face */
+    ellipse_f(x + 0.5f, y - 9.5f, 2.4f, 1.4f, RGB(70, 90, 50));                /* helmet */
+    float a = q->target >= 0 ? q->ang : (d > 0 ? 0 : PI);
+    thick_line(x, y - 5.5f, x + cosf(a) * 6, y - 5.5f + sinf(a) * 6, 1.1f, RGB(30, 30, 30));   /* rifle */
+    if (q->vis > 0) {
+        disc_f(x + cosf(a) * 7, y - 5.5f + sinf(a) * 7, 1.3f, RGB(255, 230, 120));
+        if (q->target >= 0 && en[q->target].alive)
+            line((int)(x + cosf(a) * 7), (int)(y - 5.5f + sinf(a) * 7), (int)en[q->target].x, (int)en[q->target].y - 5, RGB(255, 240, 170));
+    }
+    if (q->reload > 0) {                                                        /* reload bar */
+        float k = 1 - q->reload / SOLDIER_RELOAD;
+        rect((int)x - 4, (int)y - 14, 8, 1, RGB(40, 40, 40));
+        rect((int)x - 4, (int)y - 14, (int)(8 * k + 0.5f), 1, RGB(255, 200, 60));
+    } else if (q->hp < q->maxhp) {
+        rect((int)x - 4, (int)y - 14, 8, 1, RGB(60, 0, 0));
+        rect((int)x - 4, (int)y - 14, (int)(8 * fmaxf(0, q->hp) / q->maxhp + 0.5f), 1, RGB(60, 220, 80));
+    }
+}
+
 static void draw_trap_icon(float x, float y, int kind, bool armed)
 {
     if (kind == 0) {                                                  /* bear trap: steel jaws */
@@ -2053,6 +2262,7 @@ static void draw_world(void)
     blit(bg);
     draw_traps();
     for (int i = 0; i < TANK_MAX; i++) if (tanks[i].alive) draw_tank(&tanks[i]);
+    for (int i = 0; i < SOLDIER_MAX; i++) if (soldiers[i].alive) draw_soldier(&soldiers[i]);
 
     /* depth sort towers and enemies together */
     int order[MAX_EN + MAX_TW], n = 0;
@@ -2237,72 +2447,92 @@ static void draw_hud(void)
 }
 
 /* build menu: 7 buttons in a 4x2 panel near the spot */
+/* build and upgrade menus: large centred panels with names (easy to hit on the touchscreen) */
 #define BM_COLS 4
-#define BM_W (8 + BM_COLS * 34)
-static void build_menu_rect(int *px, int *py)
+#define BM_CW 52
+#define BM_CH 56
+#define BM_W (4 + BM_COLS * (BM_CW + 2) + 2)
+#define BM_H (18 + 2 * (BM_CH + 2) + 4)
+#define BM_X ((SCR_W - BM_W) / 2)
+#define BM_Y ((SCR_H - BM_H) / 2 + 6)
+static const char *TW_SHORT[T_COUNT] = { "M.GUN", "SAW", "FLAMER", "BOMB", "LASER", "ROCKET", "DRONE" };
+
+static void build_cell(int i, int *bx, int *by)
 {
-    int x = spots[sel_spot].x - BM_W / 2, y = spots[sel_spot].y - 82;
-    if (y < 20) y = spots[sel_spot].y + 14;
-    if (x < 2) x = 2;
-    if (x > SCR_W - BM_W - 2) x = SCR_W - BM_W - 2;
-    if (y > SCR_H - 74) y = SCR_H - 74;
-    *px = x; *py = y;
+    *bx = BM_X + 4 + (i % BM_COLS) * (BM_CW + 2);
+    *by = BM_Y + 18 + (i / BM_COLS) * (BM_CH + 2);
 }
 
 static void draw_build_menu(void)
 {
-    int x0, y0;
-    build_menu_rect(&x0, &y0);
     ring(spots[sel_spot].x, spots[sel_spot].y, 12, WHITE);
-    round_rect(x0, y0, BM_W, 72, 6, RGB(70, 45, 25));
-    round_rect(x0 + 2, y0 + 2, BM_W - 4, 68, 5, RGB(110, 75, 45));
+    rect_dark(0, 0, SCR_W, SCR_H, 70);
+    round_rect(BM_X, BM_Y, BM_W, BM_H, 7, RGB(70, 45, 25));
+    round_rect(BM_X + 2, BM_Y + 2, BM_W - 4, BM_H - 4, 6, RGB(110, 75, 45));
+    text_shadow(BM_X + 8, BM_Y + 6, "BUILD A TURRET", 1, RGB(255, 230, 150));
+    text_shadow(BM_X + BM_W - 14, BM_Y + 6, "X", 1, WHITE);
     for (int i = 0; i < T_COUNT; i++) {
-        int bx = x0 + 4 + (i % BM_COLS) * 34, by = y0 + 4 + (i / BM_COLS) * 33;
+        int bx, by;
+        build_cell(i, &bx, &by);
         bool locked = !sv.tw_unlocked[i];
         bool afford = credits >= TDEF[i].cost;
-        round_rect(bx, by, 32, 31, 4, locked ? RGB(50, 40, 35) : afford ? RGB(150, 110, 70) : RGB(90, 70, 55));
-        if (!locked) draw_icon(i, bx + 16, by + 12, !afford);
-        else text_center(bx + 16, by + 9, "?", 1, RGB(150, 150, 150));
+        round_rect(bx, by, BM_CW, BM_CH, 5, locked ? RGB(50, 40, 35) : afford ? RGB(160, 118, 76) : RGB(90, 70, 55));
+        round_rect(bx + 2, by + 2, BM_CW - 4, 30, 4, locked ? RGB(40, 32, 28) : RGB(200, 170, 120));
+        if (!locked) draw_icon(i, bx + BM_CW / 2, by + 17, !afford);
+        else text_center(bx + BM_CW / 2, by + 13, "?", 2, RGB(150, 150, 150));
+        text_center(bx + BM_CW / 2, by + 35, TW_SHORT[i], 1, locked ? RGB(140, 140, 140) : WHITE);
         char b[16];
-        sprintf(b, "%d", TDEF[i].cost);
-        text(bx + 16 - text_width(b, 1) / 2, by + 23, b, 1, locked ? RGB(120, 120, 120) : afford ? RGB(255, 220, 60) : RGB(200, 90, 80));
+        if (locked) strcpy(b, "LOCKED");
+        else sprintf(b, "%d", TDEF[i].cost);
+        text_center(bx + BM_CW / 2, by + 45, b, 1, locked ? RGB(120, 120, 120) : afford ? RGB(255, 220, 60) : RGB(230, 100, 90));
     }
+    /* the empty 8th cell explains the colours */
+    int bx, by;
+    build_cell(T_COUNT, &bx, &by);
+    text(bx + 2, by + 8, "RED =", 1, RGB(230, 100, 90));
+    text(bx + 2, by + 18, "TOO", 1, RGB(255, 230, 200));
+    text(bx + 2, by + 28, "PRICEY", 1, RGB(255, 230, 200));
 }
 
-static void upgrade_menu_rect(int *px, int *py)
-{
-    tower_t *t = &tw[sel_tower];
-    int x = (int)t->x - 60, y = (int)t->y - 78;
-    if (y < 20) y = (int)t->y + 12;
-    if (x < 2) x = 2;
-    if (x > SCR_W - 122) x = SCR_W - 122;
-    if (y > SCR_H - 64) y = SCR_H - 64;
-    *px = x; *py = y;
-}
-
+#define UM_W 190
+#define UM_H 116
+#define UM_X ((SCR_W - UM_W) / 2)
+#define UM_Y ((SCR_H - UM_H) / 2 + 6)
 static void draw_upgrade_menu(void)
 {
     tower_t *t = &tw[sel_tower];
-    int x0, y0;
-    upgrade_menu_rect(&x0, &y0);
-    round_rect(x0, y0, 120, 62, 6, RGB(70, 45, 25));
-    round_rect(x0 + 2, y0 + 2, 116, 58, 5, RGB(110, 75, 45));
-    char b[32];
-    sprintf(b, "%s L%d", TDEF[t->type].name, t->lvl);
-    text_shadow(x0 + 6, y0 + 6, b, 1, WHITE);
+    const tdef_t *d = &TDEF[t->type];
+    ring((int)t->x, (int)t->y - 6 - RAISE, (int)(d->range * lvl_range(t->lvl)), WHITE);
+    round_rect(UM_X, UM_Y, UM_W, UM_H, 7, RGB(70, 45, 25));
+    round_rect(UM_X + 2, UM_Y + 2, UM_W - 4, UM_H - 4, 6, RGB(110, 75, 45));
+    round_rect(UM_X + 6, UM_Y + 6, 38, 38, 5, RGB(200, 170, 120));
+    draw_icon(t->type, UM_X + 25, UM_Y + 24, false);
+    text_shadow(UM_X + 50, UM_Y + 8, d->name, 1, WHITE);
+    text_shadow(UM_X + UM_W - 14, UM_Y + 8, "X", 1, WHITE);
+    for (int k = 0; k < 3; k++)
+        round_rect(UM_X + 50 + k * 16, UM_Y + 20, 13, 6, 2, k < t->lvl ? RGB(255, 210, 50) : RGB(60, 45, 30));
+    char b[40];
+    float dm = d->dmg * rank_mult(t->type);
+    if (t->lvl < 3) sprintf(b, "DMG %d > %d", (int)(dm * lvl_dmg(t->lvl) + 0.5f), (int)(dm * lvl_dmg(t->lvl + 1) + 0.5f));
+    else sprintf(b, "DMG %d", (int)(dm * lvl_dmg(t->lvl) + 0.5f));
+    text(UM_X + 50, UM_Y + 30, b, 1, RGB(255, 240, 210));
+    if (t->lvl < 3) sprintf(b, "RANGE %d > %d", (int)(d->range * lvl_range(t->lvl)), (int)(d->range * lvl_range(t->lvl + 1)));
+    else sprintf(b, "RANGE %d", (int)(d->range * lvl_range(t->lvl)));
+    text(UM_X + 50, UM_Y + 40, b, 1, RGB(255, 240, 210));
     if (t->lvl < 3) {
         int c = upgrade_cost(t->type, t->lvl);
         bool ok = credits >= c;
-        round_rect(x0 + 6, y0 + 18, 108, 18, 4, ok ? RGB(40, 150, 60) : RGB(80, 80, 80));
-        sprintf(b, "UPGRADE %d", c);
-        text_shadow(x0 + 14, y0 + 24, b, 1, ok ? WHITE : RGB(180, 180, 180));
-        draw_coin(x0 + 104, y0 + 27);
+        round_rect(UM_X + 6, UM_Y + 52, UM_W - 12, 26, 5, ok ? RGB(40, 150, 60) : RGB(80, 80, 80));
+        sprintf(b, "UPGRADE TO LEVEL %d  %d", t->lvl + 1, c);
+        text_center(UM_X + UM_W / 2 - 6, UM_Y + 61, b, 1, ok ? WHITE : RGB(180, 180, 180));
+        draw_coin(UM_X + UM_W - 18, UM_Y + 65);
     } else {
-        text_shadow(x0 + 26, y0 + 24, "MAX LEVEL", 1, RGB(255, 220, 60));
+        round_rect(UM_X + 6, UM_Y + 52, UM_W - 12, 26, 5, RGB(90, 70, 30));
+        text_center(UM_X + UM_W / 2, UM_Y + 61, "MAX LEVEL", 1, RGB(255, 220, 60));
     }
-    round_rect(x0 + 6, y0 + 39, 108, 18, 4, RGB(170, 50, 40));
-    sprintf(b, "SELL +%d", t->invested * 7 / 10);
-    text_shadow(x0 + 20, y0 + 45, b, 1, WHITE);
+    round_rect(UM_X + 6, UM_Y + 83, UM_W - 12, 26, 5, RGB(170, 50, 40));
+    sprintf(b, "SELL  +%d", t->invested * 7 / 10);
+    text_center(UM_X + UM_W / 2, UM_Y + 92, b, 1, WHITE);
 }
 
 /* ======================================================================================
@@ -2336,12 +2566,10 @@ static int level_input(void)
     }
 
     if (sel_spot >= 0) {
-        int x0, y0;
-        build_menu_rect(&x0, &y0);
-        if (x >= x0 && x < x0 + BM_W && y >= y0 && y < y0 + 72) {
-            int col = (x - x0 - 4) / 34, row = (y - y0 - 4) / 33;
+        if (x >= BM_X && x < BM_X + BM_W && y >= BM_Y && y < BM_Y + BM_H) {
+            int col = (x - BM_X - 4) / (BM_CW + 2), row = (y - BM_Y - 18) / (BM_CH + 2);
             int i = row * BM_COLS + col;
-            if (col >= 0 && col < BM_COLS && row >= 0 && row < 2 && i < T_COUNT) {
+            if (y >= BM_Y + 18 && col >= 0 && col < BM_COLS && row >= 0 && row < 2 && i < T_COUNT) {
                 if (!sv.tw_unlocked[i]) { show_banner("UNLOCK IN THE ARMORY"); snd_play(200, 150, 120, 0, 0.4f); }
                 else if (credits < TDEF[i].cost) { show_banner("NOT ENOUGH CREDITS"); snd_play(200, 150, 120, 0, 0.4f); }
                 else {
@@ -2372,11 +2600,10 @@ static int level_input(void)
         sel_spot = -1;
     }
     if (sel_tower >= 0) {
-        int x0, y0;
-        upgrade_menu_rect(&x0, &y0);
         tower_t *t = &tw[sel_tower];
-        if (x >= x0 && x < x0 + 120 && y >= y0 && y < y0 + 62) {
-            if (y < y0 + 38 && t->lvl < 3) {
+        if (x >= UM_X && x < UM_X + UM_W && y >= UM_Y && y < UM_Y + UM_H) {
+            if (y < UM_Y + 50) return R_NONE;                       /* info area */
+            if (y < UM_Y + 80 && t->lvl < 3) {
                 int c = upgrade_cost(t->type, t->lvl);
                 if (credits >= c) {
                     credits -= c;
@@ -2387,7 +2614,7 @@ static int level_input(void)
                 } else {
                     show_banner("NOT ENOUGH CREDITS");
                 }
-            } else if (y >= y0 + 38) {
+            } else if (y >= UM_Y + 81) {
                 credits += t->invested * 7 / 10;
                 spot_tower[t->spot] = -1;
                 t->used = false;
@@ -2697,6 +2924,7 @@ static void armory(void)
             text(px + 10, py + 102, "TAP THE TENT IN A LEVEL.", 1, note);
             text(px + 10, py + 112, "DRIVES DOWN THE PATH AND", 1, note);
             text(px + 10, py + 122, "SHELLS ENEMIES IN RANGE.", 1, note);
+            text(px + 10, py + 132, lv >= 2 ? "+4 RIFLEMEN (30 RDS, 4/S)" : "LEVEL 3: +4 RIFLEMEN", 1, lv >= 2 ? RGB(40, 130, 50) : note);
             if (lv < TANK_LVL_MAX) { price = TANK_LVL_COST[lv]; can = sv.gold >= price; }
             else text(px + 10, py + 150, "MAX LEVEL", 2, RGB(40, 140, 60));
         } else {
