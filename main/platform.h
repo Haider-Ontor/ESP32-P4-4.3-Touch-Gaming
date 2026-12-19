@@ -1,0 +1,36 @@
+#pragma once
+/* Hardware layer: the games draw into a 400x240 landscape buffer that is scaled 2x
+ * and rotated onto the 480x800 portrait panel. */
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+#define SCR_W 400
+#define SCR_H 240
+
+extern uint16_t *g_scr;     /* SCR_W * SCR_H RGB565, row-major */
+
+#define MAX_TOUCH 5
+typedef struct {
+    int n;
+    int x[MAX_TOUCH];
+    int y[MAX_TOUCH];
+} touch_state_t;
+
+void     plat_get_touch(touch_state_t *t);   /* coordinates in 400x240 space */
+void     plat_present(void);
+uint32_t plat_ms(void);
+
+/* Sound: a small pool of synth voices.
+ * freq0 -> freq1 sweep over ms, noise 0..1 mixes in white noise, vol 0..1 */
+void snd_play(float freq0, float freq1, int ms, float noise, float vol);
+void snd_set_volume(int percent);   /* master 0..100 */
+int  snd_get_volume(void);
+
+/* Persistent storage */
+bool plat_load(const char *key, void *data, size_t len);
+void plat_save(const char *key, const void *data, size_t len);
+
+/* Switching between the apps stored in flash */
+bool plat_doom_available(void);
+void plat_launch_doom(void);
