@@ -121,7 +121,7 @@ An original fighting game in the style of late-80s arcade fighters.
 - **Not yet tested**: a full 4-opponent fighter run from start to finish, so the difficulty curve is unchecked.
 - **On-board self-test (2026-12-19), latest firmware: 15 of 15 pass** (`SELFTEST DONE fails=0`): save migration, 62-level table, overcharge timing, drone cycle, tank vs semi-boss, tank vs pack, leak scoring, wave count 6–12, per-wave scaling, tank cannon (5 shells in 5 s), trap laying (21 traps over 718 px), bear trap, mines, turret ranks, semi-boss abilities.
   - The self-test found a real bug, now fixed: a tank and a boss it was holding back settled exactly 9 px apart and never touched, so neither took damage.
-- **Not yet confirmed on hardware**: the tower game at full 800×480, the accelerator (PPA) rotation calibration, and its frame rate. An earlier build that rotated on the CPU ran the tower game at 40 fps, which is why rotation was moved to the PPA. The other games still run at 59.9 fps.
+- **Full resolution confirmed on the board:** the PPA calibration matched the CPU rotation with 0 mismatching pixels at 270° (7.4 ms per frame). The tower game renders at 800×480 and runs at **52–56 fps** on the world map and in a level with a wave in progress (it was 40 fps when the CPU did the rotation). The other games still run at 59.9 fps.
 - **Not yet run**: the full 62-level bot soak (`XF`); the board was in a game when it was sent.
 - **Not yet played by hand**: the new levels, the tent menu, the armory upgrades and the look of the 2.5D graphics.
 
