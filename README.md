@@ -23,7 +23,7 @@ A touch-screen arcade for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. It run
 
 ## What's done
 
-All of the following was built, flashed and tested on the real board.
+All of the following was built, flashed and tested on the real board, except the Iron Bastion 62-level update, which is marked separately.
 
 ### Launcher ("ARCADE P4")
 - A retro synthwave desktop with a game icon for each app, a status bar (volume, uptime) and a settings page.
@@ -37,6 +37,40 @@ All of the following was built, flashed and tested on the real board.
 - **Enemies**: Goblin, Skeleton, Wolf, Bat (flying), Orc and Knight (armored).
 - Credits are earned during a level. Gold is earned by winning levels and spent in the **Armory** to unlock turrets and buy perks (Sharper Ammo, War Chest, Thick Walls).
 - A world map with a 3-star rating per level, a pause menu (resume, restart, quit) and a saved game.
+
+#### 62-level update (built, not yet tested on the board)
+This update is written and compiles for the ESP32-P4 with zero warnings, but it has **not been flashed or played on hardware yet**. See [Hardware QC checklist](#hardware-qc-checklist-for-the-62-level-update).
+
+- **50 new levels in 3 biomes**, on a world map split into 4 pages (Classic, Snow, Jungle, Dune):
+  - **Snow (13–28):** Frost Pass, Glacier Ridge, Ice Caverns and Frozen Outpost, with frozen lakes. Tanks drive slower on ice.
+  - **Jungle (29–45):** Canopy Trail, Temple Ruins and Viper Marsh, with dense trees, ruins and many bends.
+  - **Dune (46–62):** Scorpion Pass, Mirage Valley and Sun Citadel, with long sightlines, cacti and an oasis.
+  - Maps repeat within a biome, and every second pass through them is mirrored left-to-right. Biomes are colour palettes plus decorations drawn by code, so no image data is stored.
+- **Difficulty scaling:** enemy HP grows by `1 + (L−1)·0.08 + ⌊L/10⌋·0.15` for level L. Later levels add more armored enemies and spawn them about 1.5% faster for every 5 levels. Kill rewards grow at 60% of the HP rate.
+- **Difficulty tiers** (tap the button on the world map):
+  - Standard: 1.0× HP, 1.0× speed, 1.0× gold
+  - Veteran: 1.35× HP, 1.12× speed, 1.25× gold
+  - Iron: 1.75× HP, 1.2× speed, 1.5× gold
+- **Combat Drone** (200 credits to build; unlock for 250 gold in the Armory). It hits air and ground targets.
+  - Weapons: twin incendiary machine guns (small blast plus burning) and an armor-piercing rocket.
+  - Flight cycle: launches, fights for 20 s, flies home, refuels for 5 s. A fuel bar shows while it flies, and a ring on the pad shows refuelling.
+  - Level 2: +25% blast radius and 24 s of flight. Level 3: faster rocket reload, 3.5 s refuel and +20% burn damage.
+- **Overcharge:** after 59 s of play, every turret (the drone included) does +20% damage for 10 s, then the cycle repeats. Turrets glow amber during it, and the HUD shows a countdown badge. Timings are constants in `main/td_data.h`.
+- **4 semi-bosses** on every 4th level and at each region finale:
+  - **Magma Golem:** takes 30% less fire damage and leaves a smoking trail.
+  - **Frost Yeti:** heavily armored; a roar every 6 s and on death halves nearby turrets' fire rate.
+  - **Thorn Treant:** regenerates unless it was burned in the last 3 s.
+  - **Storm Harpy:** a fast flyer that ground-only turrets can't hit.
+- **Region finales:**
+  - L28: Ogre King and a Yeti.
+  - L45: Bone Dragon and a Treant.
+  - L62: Dark Lord, a Magma Golem and a Harpy.
+- **Command tent and allied tank:**
+  - A tent beside the path, just before the gate, sends a tank back down the path to crush ground monsters.
+  - Each wave gets one free tank when the base is threatened. More can be bought by tapping the tent (150 credits, 12 s cooldown, at most 2 out at once).
+  - A boss or semi-boss in contact holds the tank in place and takes a crushing hit every 0.6 s until the tank explodes.
+  - Leaking enemies cost 1 life, semi-bosses 5 and bosses 10.
+- **Save v2:** existing 12-level saves are migrated (gold, stars, unlocked levels, turrets and perks). If Level 12 was beaten, the Snow region opens. Stars use 2 bits per level (16 bytes for all 62 levels). The old v1 record is never overwritten, so it remains as a backup.
 
 ### BRAWLERS '87 (1-on-1 fighter)
 An original fighting game in the style of late-80s arcade fighters.
@@ -60,6 +94,30 @@ An original fighting game in the style of late-80s arcade fighters.
 - Fighter: hits on both sides take health, knockdowns happen, the CPU attacks and wins rounds.
 - Tic-Tac-Toe: moves for both sides and the CPU's replies.
 - **Not yet tested**: a full 4-opponent fighter run from start to finish, so the difficulty curve is unchecked.
+- **Not yet tested on hardware**: the whole Iron Bastion 62-level update (see below).
+
+### Hardware QC checklist for the 62-level update
+Offline checks already done:
+- The firmware builds for the ESP32-P4 with zero warnings.
+- The app is 582 KB of its 4 MB slot (86% free). On-chip RAM is 30% used with 311 KB free.
+- `python tools/check_maps.py` confirms that every level has at least 15 build spots, that no tent sits on a path or build spot, and that no path crosses itself.
+
+With the board connected:
+1. **Flash:** run `release/iron-bastion-62/flash_release.ps1` (or `flash_arcade.ps1`). It checks the checksum, saves an NVS backup, then writes only the app slot. On first open, confirm the old 12-level save has migrated.
+2. **Self-test:** from the desktop, run `python tools/selftest.py COM12`. It runs on the chip and checks:
+   - Save migration and star packing.
+   - All 62 level layouts.
+   - Overcharge timing (59 s on, 10 s off) and how it stacks with Sharper Ammo.
+   - The drone cycle (20 s / 24 s flight, 5 s / 3.5 s refuel), including a "pause" during refuel.
+   - Tank against a semi-boss (no double hits), tank against a pack of enemies, and base-leak scoring.
+   - The semi-boss abilities.
+
+   Add `full` for a bot playthrough of all 62 levels that also reports frame times. The self-test never writes the save.
+3. **By hand:**
+   - Check the Snow, Jungle and Dune colours on the panel.
+   - Time the drone and Overcharge with a stopwatch at X1 speed.
+   - Play a dense level 50+ wave with the drone, tank, Overcharge and a semi-boss all active.
+   - Play one level per biome on Standard and Veteran.
 
 ### Explored earlier (not in this repo)
 - **Doom** with touch controls ran on this board. It was dropped to free flash and isn't included here because it needs the id Software WAD.
@@ -118,7 +176,11 @@ The firmware listens on the USB serial port at 115200 baud. This makes it possib
 | `H x y ms` | Hold at (x, y) for `ms` milliseconds |
 | `S` | Dump the current frame as hex (about 35 s) |
 
-Two helper scripts are in `tools/`:
+Self-test commands: `X` (quick) and `XF` (full), sent from the desktop screen; see `tools/selftest.py`.
+
+Helper scripts in `tools/`:
+- `tools/selftest.py PORT [full]` runs the Iron Bastion self-test on the board and saves the log.
+- `tools/check_maps.py` checks the map layouts offline.
 - `tools/shot.py PORT out.hex [tap:x,y] [hold:x,y,ms] [wait:s]` runs a sequence of inputs, then captures the frame.
 - `tools/hex2png.py out.hex out.png` turns that capture into a PNG.
 
@@ -130,7 +192,8 @@ main/
   platform.h    API the games use (touch, present, sound, save)
   gfx.c/.h      2D drawing: rects, discs, lines, triangles, blending, bitmap font
   launcher.c    desktop, icons, settings
-  td.c          TOWER / Iron Bastion
+  td.c          TOWER / Iron Bastion (game, drone, tank, overcharge, self-test)
+  td_data.h     Iron Bastion maps, regions, level plan and tuning constants
   fighter.c     BRAWLERS '87
   ttt.c         TIC TAC TOE
   app_switch.c  boot the other app slot

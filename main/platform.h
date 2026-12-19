@@ -31,6 +31,9 @@ int  snd_get_volume(void);
 bool plat_load(const char *key, void *data, size_t len);
 void plat_save(const char *key, const void *data, size_t len);
 
+/* Serial debug console: self-test request (0 none, 1 quick, 2 full), polled by the launcher */
+extern volatile int g_selftest_req;
+
 /* Switching between the apps stored in flash */
 bool plat_doom_available(void);
 void plat_launch_doom(void);

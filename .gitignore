@@ -5,3 +5,6 @@ sdkconfig.old
 *.log
 *.hex
 __pycache__/
+release/
+backups/
+selftest_log.txt

@@ -6,6 +6,7 @@
 #include "gfx.h"
 
 void td_run(void);   /* td.c - returns when the player goes back to the desktop */
+void td_selftest(bool full);   /* td.c - serial "X" / "XF" self-test */
 void ttt_run(void);  /* ttt.c */
 void fighter_run(void); /* fighter.c */
 
@@ -222,6 +223,7 @@ void app_run(void)
 
     snd_play(300, 900, 250, 0, 0.4f);
     while (true) {
+        if (g_selftest_req) { int full = g_selftest_req == 2; g_selftest_req = 0; td_selftest(full); }
         input_update();
         uint32_t t = plat_ms();
         blit(s_wall);

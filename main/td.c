@@ -1,9 +1,10 @@
 /*
  * IRON BASTION - an original tower defense game.
  *
- * 12 levels on 6 maps, a boss every 4th level, 6 turret types bought with in-level
- * CREDITS (dearer = stronger), 3 upgrade tiers, and persistent GOLD earned by winning
- * levels, spent in the ARMORY to unlock turrets and buy permanent perks.
+ * 62 levels in 4 regions (Classic, Snow, Jungle, Dune) on 15 maps, bosses and
+ * semi-bosses, 7 turret types (incl. a flying Combat Drone) bought with in-level
+ * CREDITS, 3 upgrade tiers, a periodic Overcharge, a finish-line tent that sends
+ * out allied tanks, 3 difficulty tiers, and persistent GOLD spent in the ARMORY.
  *
  * Renders at 400x240. All art is drawn procedurally.
  */
@@ -12,9 +13,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gfx.h"
+#include "td_data.h"
+
+/* the on-device self-test runs the simulation silently */
+static bool td_mute;
+#define snd_play(...) do { if (!td_mute) (snd_play)(__VA_ARGS__); } while (0)
 
 #define PI 3.14159265f
-#define NLEVELS 12
 #define MAX_EN 96
 #define MAX_TW 18
 #define MAX_PR 96
@@ -25,7 +30,7 @@
 /* ======================================================================================
  *  Data: turrets
  * ==================================================================================== */
-enum { T_GUN, T_SAW, T_FLAME, T_BOMB, T_LASER, T_ROCKET, T_COUNT };
+enum { T_GUN, T_SAW, T_FLAME, T_BOMB, T_LASER, T_ROCKET, T_DRONE, T_COUNT };
 
 typedef struct {
     const char *name;
@@ -47,6 +52,7 @@ static const tdef_t TDEF[T_COUNT] = {
     { "BOMB",        160, 78, 0.65f, 80, 26, false, true,  false, 120, "BIG SPLASH. GROUND ONLY" },
     { "LASER",       220, 84, 0,     80, 0,  true,  true,  true,  200, "BEAM HEATS UP. IGNORES ARMOR" },
     { "ROCKET",      320, 112, 0.9f, 95, 18, true,  true,  false, 300, "HOMING PAIR. AIR + GROUND" },
+    { "DRONE",       200, DRONE_LEASH, 6.0f, 8, DRONE_SPLASH, true, true, false, 250, "FLIES 20S. FIRE ROUNDS+ROCKET" },
 };
 
 static int upgrade_cost(int type, int lvl) { return lvl == 1 ? TDEF[type].cost * 4 / 5 : TDEF[type].cost * 6 / 5; }
@@ -56,7 +62,8 @@ static float lvl_range(int lvl) { return lvl == 1 ? 1.0f : lvl == 2 ? 1.1f : 1.2
 /* ======================================================================================
  *  Data: enemies
  * ==================================================================================== */
-enum { E_GOBLIN, E_SKELETON, E_WOLF, E_BAT, E_ORC, E_KNIGHT, E_OGRE, E_DRAGON, E_LORD, E_COUNT };
+enum { E_GOBLIN, E_SKELETON, E_WOLF, E_BAT, E_ORC, E_KNIGHT, E_OGRE, E_DRAGON, E_LORD,
+       E_MAGMA, E_YETI, E_TREANT, E_HARPY, E_COUNT };
 
 typedef struct {
     const char *name;
@@ -65,71 +72,105 @@ typedef struct {
     bool flying, boss;
     int min_level;
     int cost;           /* wave budget cost */
+    bool semi;          /* semi-boss (round-ending mini boss) */
 } edef_t;
 
 static const edef_t EDEF[E_COUNT] = {
-    { "GOBLIN",    32,  32, 0.0f, 4,   false, false, 1, 4 },
-    { "SKELETON",  58,  25, 0.1f, 6,   false, false, 1, 6 },
-    { "WOLF",      60,  48, 0.0f, 8,   false, false, 2, 8 },
-    { "BAT",       42,  40, 0.0f, 7,   true,  false, 3, 8 },
-    { "ORC",       150, 19, 0.3f, 12,  false, false, 4, 14 },
-    { "KNIGHT",    230, 17, 0.6f, 18,  false, false, 6, 22 },
-    { "OGRE KING", 2600, 11, 0.3f, 200, false, true, 4, 0 },
-    { "BONE DRAGON", 5200, 13, 0.2f, 300, true, true, 8, 0 },
-    { "DARK LORD", 10000, 10, 0.5f, 500, false, true, 12, 0 },
+    { "GOBLIN",    32,  32, 0.0f, 4,   false, false, 1, 4, false },
+    { "SKELETON",  58,  25, 0.1f, 6,   false, false, 1, 6, false },
+    { "WOLF",      60,  48, 0.0f, 8,   false, false, 2, 8, false },
+    { "BAT",       42,  40, 0.0f, 7,   true,  false, 3, 8, false },
+    { "ORC",       150, 19, 0.3f, 12,  false, false, 4, 14, false },
+    { "KNIGHT",    230, 17, 0.6f, 18,  false, false, 6, 22, false },
+    { "OGRE KING", 2600, 11, 0.3f, 200, false, true, 4, 0, false },
+    { "BONE DRAGON", 5200, 13, 0.2f, 300, true, true, 8, 0, false },
+    { "DARK LORD", 10000, 10, 0.5f, 500, false, true, 12, 0, false },
+    /* semi-bosses */
+    { "MAGMA GOLEM",  3200, 12, 0.35f, 120, false, false, 99, 0, true },  /* resists fire 30% */
+    { "FROST YETI",   3000, 14, 0.50f, 120, false, false, 99, 0, true },  /* aura slows turrets */
+    { "THORN TREANT", 3600, 11, 0.20f, 130, false, false, 99, 0, true },  /* regenerates until burned */
+    { "STORM HARPY",  2400, 30, 0.10f, 120, true,  false, 99, 0, true },  /* fast flyer */
 };
 
-/* ======================================================================================
- *  Data: maps
- * ==================================================================================== */
-typedef struct { int16_t x, y; } pt_t;
-typedef struct {
-    const char *name;
-    int n;
-    pt_t p[10];
-    int theme;   /* 0 meadow, 1 autumn, 2 winter */
-} map_t;
-
-static const map_t MAPS[6] = {
-    { "GREEN MEADOW", 8, {{-20,62},{90,62},{90,172},{220,172},{220,82},{320,82},{320,192},{420,192}}, 0 },
-    { "TWIN BENDS",   8, {{-20,204},{70,204},{70,52},{170,52},{170,190},{270,190},{270,64},{420,64}}, 0 },
-    { "SERPENT VALE", 8, {{200,-20},{200,52},{60,52},{60,122},{340,122},{340,196},{130,196},{130,260}}, 1 },
-    { "LONG ROAD",    6, {{-20,44},{350,44},{350,114},{50,114},{50,194},{420,194}}, 1 },
-    { "FROST PASS",   7, {{-20,132},{100,132},{100,44},{300,44},{300,200},{180,200},{180,260}}, 2 },
-    { "THE SPIRAL",   8, {{420,36},{40,36},{40,210},{360,210},{360,96},{120,96},{120,156},{272,156}}, 2 },
-};
-
-static const char *LEVEL_NAMES[NLEVELS] = {
-    "THE FIRST NIGHT", "GOBLIN RUSH", "WINGS AT DUSK", "OGRE KING",
-    "AUTUMN RAID", "IRON KNIGHTS", "THE LONG MARCH", "BONE DRAGON",
-    "FROSTBITE", "NO RETREAT", "LAST LIGHT", "DARK LORD",
-};
+static bool is_big(int type) { return EDEF[type].boss || EDEF[type].semi; }
 
 /* ======================================================================================
  *  Save data (persistent)
  * ==================================================================================== */
+/* v1 (12 levels): kept byte-for-byte so old saves can be read. Stored under "td_save". */
 #define SAVE_MAGIC 0x49524E31u
 typedef struct {
     uint32_t magic;
     int32_t gold;
-    uint8_t stars[NLEVELS];
+    uint8_t stars[12];
+    uint8_t unlocked;
+    uint8_t tw_unlocked[6];
+    uint8_t perk[3];
+} save_v1_t;
+
+/* v2 (62 levels): stored under "td_save2". The v1 record is never overwritten,
+ * so it stays as a backup of the pre-update progress. */
+#define SAVE2_MAGIC 0x49524E32u
+#define SAVE_VERSION 2
+typedef struct {
+    uint32_t magic;
+    uint16_t version;
+    uint8_t difficulty;        /* TIERS index */
     uint8_t unlocked;          /* highest playable level index */
-    uint8_t tw_unlocked[T_COUNT];
-    uint8_t perk[3];           /* damage, start credits, lives */
+    int32_t gold;
+    uint8_t stars[16];         /* 2 bits per level, 62 levels */
+    uint8_t tw_unlocked[8];
+    uint8_t perk[4];           /* damage, start credits, lives, (spare) */
+    uint8_t reserved[8];
 } save_t;
 
 static save_t sv;
 
-static void save_load(void)
+static int stars_get(int l) { return (sv.stars[l >> 2] >> ((l & 3) * 2)) & 3; }
+static void stars_set(int l, int s)
 {
-    if (!plat_load("td_save", &sv, sizeof(sv)) || sv.magic != SAVE_MAGIC) {
-        memset(&sv, 0, sizeof(sv));
-        sv.magic = SAVE_MAGIC;
-        sv.tw_unlocked[T_GUN] = sv.tw_unlocked[T_SAW] = 1;
-    }
+    sv.stars[l >> 2] = (uint8_t)((sv.stars[l >> 2] & ~(3 << ((l & 3) * 2))) | ((s & 3) << ((l & 3) * 2)));
 }
 
-static void save_store(void) { plat_save("td_save", &sv, sizeof(sv)); }
+static void save_store(void) { plat_save("td_save2", &sv, sizeof(sv)); }
+
+static void save_fresh(void)
+{
+    memset(&sv, 0, sizeof(sv));
+    sv.magic = SAVE2_MAGIC;
+    sv.version = SAVE_VERSION;
+    sv.tw_unlocked[T_GUN] = sv.tw_unlocked[T_SAW] = 1;
+}
+
+/* v1 -> v2: gold, stars, unlocked levels, turrets and perks carry over (sv must be fresh) */
+static void migrate_v1(const save_v1_t *old)
+{
+    sv.gold = old->gold;
+    for (int l = 0; l < 12; l++) stars_set(l, old->stars[l] > 3 ? 3 : old->stars[l]);
+    sv.unlocked = old->unlocked > 11 ? 11 : old->unlocked;
+    if (old->stars[11] > 0) sv.unlocked = 12;          /* beat the Dark Lord: Snow opens */
+    for (int t = 0; t < 6; t++) sv.tw_unlocked[t] = old->tw_unlocked[t] ? 1 : 0;
+    sv.tw_unlocked[T_GUN] = sv.tw_unlocked[T_SAW] = 1;
+    for (int p = 0; p < 3; p++) sv.perk[p] = old->perk[p] > 5 ? 5 : old->perk[p];
+}
+
+/* returns 2 = v2 loaded, 1 = migrated from v1, 0 = fresh */
+static int save_load(void)
+{
+    if (plat_load("td_save2", &sv, sizeof(sv)) && sv.magic == SAVE2_MAGIC && sv.version == SAVE_VERSION) {
+        if (sv.unlocked >= NLEVELS) sv.unlocked = NLEVELS - 1;
+        if (sv.difficulty > 2) sv.difficulty = 0;
+        return 2;
+    }
+    save_v1_t old;
+    save_fresh();
+    if (plat_load("td_save", &old, sizeof(old)) && old.magic == SAVE_MAGIC) {
+        migrate_v1(&old);
+        save_store();
+        return 1;
+    }
+    return 0;
+}
 
 static const char *PERK_NAME[3] = { "SHARPER AMMO", "WAR CHEST", "THICK WALLS" };
 static const char *PERK_DESC[3] = { "+10% TURRET DAMAGE", "+30 STARTING CREDITS", "+3 LIVES" };
@@ -150,9 +191,13 @@ typedef struct {
     float burn_t, burn_dps;
     float flash;
     float anim;
-    float summon_t;
+    float summon_t;     /* dark lord summons, yeti aura pulse */
+    float fire_t;       /* time since last fire damage (treant regen block) */
+    float tank_cd;      /* tank contact cooldown */
     int dir;
 } enemy_t;
+
+enum { D_PAD, D_LAUNCH, D_PATROL, D_RETURN, D_REFUEL };
 
 typedef struct {
     bool used;
@@ -167,6 +212,14 @@ typedef struct {
     float spin;
     int invested;
     float build_anim;
+    float slow_t;       /* frost yeti aura: fires at half rate */
+    /* combat drone */
+    uint8_t dstate;
+    float dx, dy, alt;  /* drone position and altitude */
+    float dtimer;       /* state timer (launch / refuel) */
+    float fuel;         /* flight seconds left */
+    float rcool;        /* rocket cooldown */
+    float orbit;
 } tower_t;
 
 enum { P_BOMB, P_ROCKET };
@@ -178,7 +231,15 @@ typedef struct {
     int target;
     float dmg, splash;
     float life;
+    bool pierce;        /* drone rocket: armor piercing, full damage on the target */
 } proj_t;
+
+typedef struct {
+    bool alive;
+    float s, x, y, ang;
+    float hp, maxhp;
+    float flash;
+} tank_t;
 
 typedef struct {
     float x, y, vx, vy, life, max;
@@ -197,7 +258,17 @@ static int npt;
 static ftext_t ft[MAX_FT];
 
 static int level;               /* 0-based */
-static const map_t *map;
+static map_t cur_map;           /* copy of the level's map (possibly mirrored) */
+static const map_t *map = &cur_map;
+static char level_name[32];
+static float hp_mult;           /* level_hp_mult(level) * tier hp */
+static float oc_timer;          /* overcharge cycle clock (game time, stops when paused) */
+static bool oc_active;
+static tank_t tanks[TANK_MAX];
+static float tank_cool;
+static bool free_tank;          /* the wave's free tank is still available */
+static int tent_x, tent_y;
+static float tank_scale(void) { return 1.0f + 0.5f * (level_hp_mult(level) - 1.0f); }
 static float seg_len[10], path_len;
 static pt_t spots[MAX_TW];
 static int nspots;
@@ -213,7 +284,6 @@ static int nspawn, spawn_i;
 static float spawn_t;
 static int speed_mult = 1;
 static bool paused;
-static int boss_idx = -1;
 static float banner_t;
 static char banner[48];
 static float shake_t;
@@ -314,11 +384,60 @@ static void show_banner(const char *s)
  *  Background pre-render
  * ==================================================================================== */
 typedef struct { uint16_t g1, g2, g3, sand, sand_dark, leaf_dark, leaf, leaf_lite, trunk; } theme_t;
-static const theme_t THEMES[3] = {
+static const theme_t THEMES[BIOME_COUNT] = {
     { RGB(96,170,64), RGB(84,156,56), RGB(110,186,74), RGB(222,196,132), RGB(176,146,92), RGB(24,92,40), RGB(44,128,48), RGB(92,172,70), RGB(100,70,40) },
     { RGB(150,160,70), RGB(136,146,62), RGB(166,172,82), RGB(214,186,128), RGB(168,136,88), RGB(140,60,20), RGB(200,100,30), RGB(240,160,50), RGB(90,60,35) },
     { RGB(214,226,236), RGB(196,210,224), RGB(232,240,248), RGB(176,170,170), RGB(130,124,128), RGB(30,80,70), RGB(50,110,90), RGB(220,235,240), RGB(80,60,45) },
+    /* jungle: deep greens, mud trail */
+    { RGB(52,118,50), RGB(42,102,44), RGB(66,136,58), RGB(138,102,64), RGB(100,72,44), RGB(14,62,30), RGB(30,104,42), RGB(86,168,64), RGB(78,54,34) },
+    /* dune: sand, packed-earth trail, cactus greens */
+    { RGB(230,196,128), RGB(214,178,110), RGB(242,212,148), RGB(186,146,94), RGB(152,116,74), RGB(40,112,62), RGB(72,152,74), RGB(130,196,100), RGB(132,92,52) },
 };
+
+static void draw_cactus(int x, int y, int r, const theme_t *t)
+{
+    int h = r * 2;
+    ellipse_blend(x + 3, y + 1, r / 2 + 3, 2, BLACK);
+    rect(x - 2, y - h, 5, h, t->leaf_dark);
+    rect(x - 1, y - h, 2, h, t->leaf);
+    rect(x - 6, y - h * 2 / 3, 4, 3, t->leaf_dark);
+    rect(x - 6, y - h * 2 / 3 - 5, 3, 6, t->leaf);
+    rect(x + 3, y - h / 2, 4, 3, t->leaf_dark);
+    rect(x + 5, y - h / 2 - 6, 3, 7, t->leaf);
+    pset(x, y - h - 1, RGB(255, 120, 160));
+}
+
+static void draw_palm(int x, int y, int r, const theme_t *t)
+{
+    ellipse_blend(x + 4, y + 1, r, 3, BLACK);
+    thick_line(x, y, x + 3, y - r * 2, 3, t->trunk);
+    int tx = x + 3, ty = y - r * 2;
+    for (int k = 0; k < 5; k++) {
+        float a = -PI / 2 + (k - 2) * 0.7f;
+        thick_line(tx, ty, tx + cosf(a) * (r + 4), ty + sinf(a) * (r * 0.5f) + 4, 2, k & 1 ? t->leaf : t->leaf_dark);
+    }
+    disc(tx, ty, 2, RGB(110, 80, 40));
+}
+
+static void draw_ruin(int x, int y)
+{
+    ellipse_blend(x + 2, y + 2, 10, 3, BLACK);
+    rect(x - 8, y - 10, 6, 10, RGB(120, 124, 110));
+    rect(x - 1, y - 6, 9, 6, RGB(108, 112, 98));
+    rect(x - 8, y - 10, 6, 2, RGB(150, 156, 138));
+    pset(x - 6, y - 6, RGB(60, 120, 50));
+    pset(x + 2, y - 4, RGB(60, 120, 50));
+}
+
+static void draw_tent(int x, int y)
+{
+    ellipse_blend(x + 2, y + 2, 15, 4, BLACK);
+    tri(x - 13, y + 1, x + 13, y + 1, x, y - 16, RGB(96, 110, 60));
+    tri(x - 9, y + 1, x + 9, y + 1, x, y - 13, RGB(120, 136, 76));
+    tri(x - 3, y + 1, x + 3, y + 1, x, y - 8, RGB(40, 44, 30));
+    rect(x, y - 24, 1, 9, RGB(90, 70, 50));
+    rect(x + 1, y - 24, 6, 4, RGB(220, 40, 40));
+}
 
 static uint32_t hash2(int x, int y) { uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
 
@@ -358,6 +477,11 @@ static void prerender_map(void)
                 c = (h & 15) == 0 ? t->sand_dark : ((h >> 4) & 7) == 0 ? shade565(t->sand, 1.06f) : t->sand;
             } else if (d < 14) {
                 c = ((h & 3) == 0) ? t->sand : t->sand_dark;
+            } else if (map->theme == BIOME_DUNE) {
+                /* wind ripples */
+                int band = ((x * 3 + y * 7 + (int)(hash2(x / 24, y / 24) & 63)) / 16) % 6;
+                c = band == 0 ? t->g2 : band == 3 ? t->g3 : t->g1;
+                if ((h & 63) == 0) c = t->g2;
             } else {
                 int blob = (int)(hash2(x / 6, y / 6) & 7);
                 c = blob == 0 ? t->g2 : blob == 1 ? t->g3 : t->g1;
@@ -367,24 +491,49 @@ static void prerender_map(void)
             bg[y * SCR_W + x] = c;
         }
     }
+    /* frozen lakes (snow) / an oasis (dune) */
+    int lake_x = -100, lake_y = -100;
+    if (map->theme == BIOME_SNOW || map->theme == BIOME_DUNE) {
+        for (int tries = 0; tries < 200; tries++) {
+            int x = 30 + rnd() % (SCR_W - 60), y = 40 + rnd() % (SCR_H - 70);
+            if (path_dist(x, y) < 34) continue;
+            bool ok = true;
+            for (int i = 0; i < nspots && ok; i++) if (abs(spots[i].x - x) < 34 && abs(spots[i].y - y) < 26) ok = false;
+            if (abs(tent_x - x) < 34 && abs(tent_y - y) < 26) ok = false;
+            if (!ok) continue;
+            lake_x = x; lake_y = y;
+            break;
+        }
+        if (lake_x > 0) {
+            bool ice = map->theme == BIOME_SNOW;
+            ellipse(lake_x, lake_y, 20, 10, ice ? RGB(150, 190, 220) : RGB(200, 170, 110));
+            ellipse(lake_x, lake_y, 18, 8, ice ? RGB(180, 220, 245) : RGB(60, 140, 200));
+            line(lake_x - 10, lake_y - 3, lake_x - 2, lake_y - 3, WHITE);
+            line(lake_x + 3, lake_y + 2, lake_x + 9, lake_y + 2, ice ? WHITE : RGB(140, 200, 240));
+        }
+    }
     /* grass tufts and flowers */
     for (int i = 0; i < 260; i++) {
         int x = rnd() % SCR_W, y = rnd() % SCR_H;
         if (path_dist(x, y) < 16) continue;
-        if (i % 9 == 0) { pset(x, y, map->theme == 2 ? RGB(120, 140, 160) : RGB(250, 240, 120)); pset(x + 1, y, RGB(255, 255, 255)); }
+        if (map->theme == BIOME_DUNE) { if (i % 3 == 0) pset(x, y, t->sand_dark); continue; }
+        if (i % 9 == 0) { pset(x, y, map->theme == BIOME_SNOW ? RGB(120, 140, 160) : map->theme == BIOME_JUNGLE ? RGB(240, 80, 120) : RGB(250, 240, 120)); pset(x + 1, y, RGB(255, 255, 255)); }
         else { pset(x, y, t->g2); pset(x + 1, y - 1, t->g2); pset(x + 2, y, t->g2); }
     }
     /* build spots */
     for (int i = 0; i < nspots; i++) build_spot_gfx(spots[i].x, spots[i].y);
     /* trees, sorted by y */
     int tx[90], ty[90], tr[90], nt = 0;
-    for (int tries = 0; tries < 900 && nt < 90; tries++) {
+    int max_trees = map->theme == BIOME_JUNGLE ? 90 : map->theme == BIOME_DUNE ? 24 : 90;
+    for (int tries = 0; tries < (map->theme == BIOME_JUNGLE ? 1600 : 900) && nt < max_trees; tries++) {
         int x = rnd() % (SCR_W + 20) - 10, y = rnd() % (SCR_H + 20) - 4;
         int r = 6 + rnd() % 6;
         if (path_dist(x, y) < r + 14 || path_dist(x, y + r) < r + 12) continue;
         bool ok = true;
         for (int i = 0; i < nspots && ok; i++) if (abs(spots[i].x - x) < 20 + r && abs(spots[i].y - y) < 18 + r) ok = false;
         for (int i = 0; i < nt && ok; i++) if (abs(tx[i] - x) < (r + tr[i]) * 0.8f && abs(ty[i] - y) < (r + tr[i]) * 0.7f) ok = false;
+        if (abs(lake_x - x) < 26 + r && abs(lake_y - y) < 16 + r) ok = false;
+        if (abs(tent_x - x) < 20 + r && abs(tent_y - y) < 20 + r) ok = false;
         if (!ok) continue;
         tx[nt] = x; ty[nt] = y; tr[nt] = r; nt++;
     }
@@ -394,13 +543,20 @@ static void prerender_map(void)
         tx[j + 1] = a; ty[j + 1] = b; tr[j + 1] = c;
     }
     for (int i = 0; i < nt; i++) {
-        if (i % 5 == 4) {   /* bush / rock variety */
-            if (map->theme == 2) { ellipse(tx[i], ty[i], 6, 4, RGB(150, 150, 160)); ellipse(tx[i] - 1, ty[i] - 1, 4, 2, RGB(190, 190, 200)); }
+        if (map->theme == BIOME_DUNE) {
+            if (i % 3 == 0) { ellipse(tx[i], ty[i], 7, 4, RGB(176, 120, 76)); ellipse(tx[i] - 1, ty[i] - 1, 5, 2, RGB(210, 156, 100)); }
+            else if (lake_x > 0 && abs(tx[i] - lake_x) < 70 && abs(ty[i] - lake_y) < 50) draw_palm(tx[i], ty[i], tr[i], t);
+            else draw_cactus(tx[i], ty[i], tr[i], t);
+        } else if (map->theme == BIOME_JUNGLE && i % 7 == 3) {
+            draw_ruin(tx[i], ty[i]);
+        } else if (i % 5 == 4) {   /* bush / rock variety */
+            if (map->theme == BIOME_SNOW) { ellipse(tx[i], ty[i], 6, 4, RGB(150, 150, 160)); ellipse(tx[i] - 1, ty[i] - 1, 4, 2, RGB(190, 190, 200)); }
             else { disc(tx[i], ty[i], 5, t->leaf_dark); disc(tx[i] - 1, ty[i] - 1, 3, t->leaf); }
         } else {
-            draw_tree(tx[i], ty[i], tr[i], t);
+            draw_tree(tx[i], ty[i], map->theme == BIOME_JUNGLE ? tr[i] + 2 : tr[i], t);
         }
     }
+    if (map->theme == BIOME_DUNE && lake_x > 0) { draw_palm(lake_x - 24, lake_y + 4, 8, t); draw_palm(lake_x + 22, lake_y - 2, 9, t); }
     /* entrance portal and exit gate */
     float sx = 0, sy = 0, ex = 0, ey = 0;
     path_at(14, &sx, &sy, NULL, NULL);
@@ -413,7 +569,38 @@ static void prerender_map(void)
     tri(gx - 8, gy - 8, gx + 8, gy - 8, gx, gy + 10, RGB(60, 60, 80));
     tri(gx - 6, gy - 7, gx + 6, gy - 7, gx, gy + 7, RGB(70, 110, 220));
     disc(gx, gy - 3, 2, RGB(255, 220, 60));
+    draw_tent(tent_x, tent_y);
     g_scr = save;
+}
+
+/* last point of the path that is fully on screen (the exit gate) */
+static float exit_s(void)
+{
+    float ex, ey, s;
+    for (s = path_len; s > 0; s -= 2) { path_at(s, &ex, &ey, NULL, NULL); if (ex >= 10 && ex < SCR_W - 10 && ey >= 22 && ey < SCR_H - 10) break; }
+    return s;
+}
+
+/* command tent: beside the path just before the gate, on the side with more room */
+static void place_tent(void)
+{
+    float best = -1;
+    tent_x = SCR_W / 2; tent_y = SCR_H / 2;
+    float es = exit_s();
+    for (float back = 22; back <= 70; back += 8) {
+        float x, y, nx, ny;
+        path_at(fmaxf(0, es - back), &x, &y, &nx, &ny);
+        for (int side = -1; side <= 1; side += 2) {
+            float cx = x + nx * side * 24, cy = y + ny * side * 24;
+            if (cx < 18 || cx > SCR_W - 18 || cy < 44 || cy > SCR_H - 12) continue;
+            if (cx < 104 && cy > SCR_H - 36) continue;        /* wave button */
+            if (cx > SCR_W - 60 && cy < 34) continue;         /* pause / speed */
+            float d = path_dist(cx, cy);
+            if (d < 18) continue;
+            float score = d - back * 0.3f;
+            if (score > best) { best = score; tent_x = (int)cx; tent_y = (int)cy; }
+        }
+    }
 }
 
 static void find_spots(void)
@@ -431,8 +618,9 @@ static void find_spots(void)
                 float dx = spots[i].x - cx, dy = spots[i].y - cy;
                 if (dx * dx + dy * dy < 44 * 44) { ok = false; break; }
             }
-            /* keep the bottom-left corner free for buttons */
+            /* keep the bottom-left corner free for buttons, and the tent clear */
             if (cx < 80 && cy > SCR_H - 34) ok = false;
+            if (fabsf(cx - tent_x) < 30 && fabsf(cy - tent_y) < 30) ok = false;
             if (!ok || nspots >= MAX_TW) continue;
             spots[nspots].x = (int16_t)cx;
             spots[nspots].y = (int16_t)cy;
@@ -444,7 +632,30 @@ static void find_spots(void)
 /* ======================================================================================
  *  Level setup & waves
  * ==================================================================================== */
-static bool is_boss_level(int l) { return (l + 1) % 4 == 0; }
+/* main boss of a boss level, and the semi-boss that joins it (or -1) */
+static int level_boss(int l)
+{
+    if (l < 12) return l == 3 ? E_OGRE : l == 7 ? E_DRAGON : E_LORD;
+    int r = level_region(l);
+    return r == 1 ? E_OGRE : r == 2 ? E_DRAGON : E_LORD;
+}
+
+static int level_semi(int l)
+{
+    if (l < 12) return -1;
+    int r = level_region(l);
+    int themed = r == 1 ? E_YETI : r == 2 ? E_TREANT : E_MAGMA;
+    if (level_kind(l) == LK_BOSS) return themed;
+    int k = (l - REGIONS[r].first) / 4;      /* semi levels alternate themed / harpy */
+    return (k & 1) ? E_HARPY : themed;
+}
+
+static void queue(int type, float delay)
+{
+    if (nspawn >= (int)(sizeof(spawnq) / sizeof(spawnq[0]))) return;
+    spawnq[nspawn].type = (uint8_t)type;
+    spawnq[nspawn++].delay = delay;
+}
 
 static void build_wave(int w)
 {
@@ -452,11 +663,17 @@ static void build_wave(int w)
     spawn_i = 0;
     spawn_t = 1.0f;
     bool last = (w == nwaves - 1);
-    if (last && is_boss_level(level)) {
-        int boss = level == 3 ? E_OGRE : level == 7 ? E_DRAGON : E_LORD;
-        for (int i = 0; i < 6; i++) { spawnq[nspawn].type = E_SKELETON; spawnq[nspawn++].delay = 0.7f; }
-        spawnq[nspawn].type = (uint8_t)boss; spawnq[nspawn++].delay = 2.5f;
-        for (int i = 0; i < 8; i++) { spawnq[nspawn].type = level >= 7 ? E_KNIGHT : E_ORC; spawnq[nspawn++].delay = 1.2f; }
+    int kind = level_kind(level);
+    int L = level + 1;
+    if (last && kind != LK_NORMAL) {
+        int escort = level >= 7 ? E_KNIGHT : E_ORC;
+        for (int i = 0; i < 6; i++) queue(E_SKELETON, 0.7f);
+        if (kind == LK_BOSS) queue(level_boss(level), 2.5f);
+        int semi = level_semi(level);
+        if (semi >= 0) queue(semi, 2.5f);
+        if (level == NLEVELS - 1) queue(E_HARPY, 2.0f);      /* grand finale */
+        for (int i = 0; i < 8; i++) queue(escort, 1.2f);
+        if (semi == E_HARPY || level == NLEVELS - 1) for (int i = 0; i < 6; i++) queue(E_BAT, 0.5f);
         return;
     }
     int budget = 26 + w * 16 + level * 14 + (w * level * 2);
@@ -464,11 +681,16 @@ static void build_wave(int w)
     int avail[E_COUNT], na = 0;
     for (int t = 0; t < E_OGRE; t++) if (EDEF[t].min_level <= level + 1) avail[na++] = t;
     int theme = avail[(w * 7 + level * 3) % na];
+    /* later levels: more armored enemies and tighter spawns */
+    int armored_pct = (L / 5) * 3;
+    if (armored_pct > 36) armored_pct = 36;
+    float tight = 1.0f - 0.015f * (L / 5);
+    if (tight < 0.8f) tight = 0.8f;
     while (budget > 0 && nspawn < 60) {
         int t = (rnd() % 3 == 0) ? avail[rnd() % na] : theme;
-        spawnq[nspawn].type = (uint8_t)t;
-        spawnq[nspawn].delay = t == E_WOLF || t == E_GOBLIN ? 0.45f : t == E_KNIGHT || t == E_ORC ? 1.1f : 0.7f;
-        nspawn++;
+        if (level >= 5 && (int)(rnd() % 100) < armored_pct) t = (rnd() & 1) ? E_KNIGHT : E_ORC;
+        float delay = t == E_WOLF || t == E_GOBLIN ? 0.45f : t == E_KNIGHT || t == E_ORC ? 1.1f : 0.7f;
+        queue(t, delay * tight);
         budget -= EDEF[t].cost;
     }
 }
@@ -481,17 +703,19 @@ static void spawn_enemy(int type, float s)
         memset(e, 0, sizeof(*e));
         e->alive = true;
         e->type = (uint8_t)type;
-        float scale = 1.0f + 0.2f * level + 0.04f * wave;
-        e->maxhp = e->hp = EDEF[type].hp * (EDEF[type].boss ? (1.0f + 0.1f * level) : scale);
+        float scale = is_big(type) ? hp_mult : hp_mult * (1.0f + 0.04f * wave);
+        e->maxhp = e->hp = EDEF[type].hp * scale;
         e->s = s;
-        e->off = EDEF[type].boss ? 0 : rndr(-6, 6);
-        e->speed = EDEF[type].speed * rndr(0.92f, 1.08f);
+        e->off = is_big(type) ? 0 : rndr(-6, 6);
+        e->speed = EDEF[type].speed * rndr(0.92f, 1.08f) * TIERS[sv.difficulty].speed;
         e->anim = rndf() * 10;
-        e->summon_t = 6;
+        e->summon_t = type == E_YETI ? 5 : 6;
+        e->fire_t = 99;
         e->dir = 1;
-        if (EDEF[type].boss) {
-            boss_idx = i;
-            show_banner("BOSS INCOMING!");
+        if (is_big(type)) {
+            char b[32];
+            snprintf(b, sizeof(b), EDEF[type].boss ? "BOSS INCOMING!" : "%s!", EDEF[type].name);
+            show_banner(b);
             snd_play(120, 60, 900, 0.2f, 0.8f);
             snd_play(180, 90, 900, 0, 0.5f);
         }
@@ -502,31 +726,45 @@ static void spawn_enemy(int type, float s)
 static void start_level(int l)
 {
     level = l;
-    map = &MAPS[l % 6];
+    int mirror;
+    int m = level_map(l, &mirror);
+    cur_map = MAPS[m];
+    if (mirror) for (int i = 0; i < cur_map.n; i++) cur_map.p[i].x = (int16_t)(SCR_W - cur_map.p[i].x);
+    if (l < 12) snprintf(level_name, sizeof(level_name), "%s", CLASSIC_NAMES[l]);
+    else {
+        const region_t *r = &REGIONS[level_region(l)];
+        snprintf(level_name, sizeof(level_name), "%s %s", MAPS[m].name, ROMAN[((l - r->first) / r->nmaps) & 7]);
+    }
+    hp_mult = level_hp_mult(l) * TIERS[sv.difficulty].hp;
     path_init();
     rng = 0xA5A5 + l * 7919;
+    place_tent();
     find_spots();
     prerender_map();
     memset(en, 0, sizeof(en));
     memset(tw, 0, sizeof(tw));
     memset(pr, 0, sizeof(pr));
     memset(ft, 0, sizeof(ft));
+    memset(tanks, 0, sizeof(tanks));
     npt = 0;
     for (int i = 0; i < MAX_TW; i++) spot_tower[i] = -1;
-    credits = 120 + 30 * sv.perk[1] + l * 25;
+    credits = 120 + 30 * sv.perk[1] + (l < 30 ? l : 30) * 25;
     max_lives = lives = 20 + 3 * sv.perk[2];
     nwaves = 6 + l / 2;
     if (nwaves > 12) nwaves = 12;
     wave = 0;
     wave_active = false;
     wave_timer = -1;        /* wait for the player to press START */
-    boss_idx = -1;
     speed_mult = 1;
     paused = false;
     banner_t = 0;
     game_time = 0;
-    char b[40];
-    snprintf(b, sizeof(b), "%d. %s", l + 1, LEVEL_NAMES[l]);
+    oc_timer = 0;
+    oc_active = false;
+    tank_cool = 0;
+    free_tank = false;
+    char b[48];
+    snprintf(b, sizeof(b), "%d. %s", l + 1, level_name);
     show_banner(b);
 }
 
@@ -544,8 +782,10 @@ static void begin_next_wave(bool early)
     wave++;
     wave_active = true;
     wave_timer = 0;
+    free_tank = true;
     char b[32];
-    if (wave == nwaves) sprintf(b, is_boss_level(level) ? "FINAL WAVE - BOSS" : "FINAL WAVE");
+    int kind = level_kind(level);
+    if (wave == nwaves) sprintf(b, kind == LK_BOSS ? "FINAL WAVE - BOSS" : kind == LK_SEMI ? "FINAL WAVE - MINI BOSS" : "FINAL WAVE");
     else sprintf(b, "WAVE %d", wave);
     show_banner(b);
     snd_play(300, 600, 200, 0, 0.5f);
@@ -555,40 +795,91 @@ static void begin_next_wave(bool early)
 /* ======================================================================================
  *  Simulation
  * ==================================================================================== */
-static float dmg_mult(void) { return 1.0f + 0.1f * sv.perk[0]; }
+/* turret damage multiplier: Sharper Ammo perk x Overcharge */
+static float dmg_mult(void) { return (1.0f + 0.1f * sv.perk[0]) * (oc_active ? OC_MULT : 1.0f); }
+
+/* overcharge clock: OC_INTERVAL of normal fire, then OC_DURATION at +20% */
+static void update_overcharge(float dt)
+{
+    if (wave == 0) return;                      /* starts with the first wave */
+    oc_timer += dt;
+#if OC_INSIDE_INTERVAL
+    const float normal = OC_INTERVAL - OC_DURATION;
+#else
+    const float normal = OC_INTERVAL;
+#endif
+    bool was = oc_active;
+    if (oc_timer >= normal + OC_DURATION) oc_timer -= normal + OC_DURATION;
+    oc_active = oc_timer >= normal;
+    if (oc_active && !was) { show_banner("OVERCHARGE +20%"); snd_play(400, 1600, 400, 0, 0.5f); }
+}
+
+static float oc_seconds_left(void)
+{
+#if OC_INSIDE_INTERVAL
+    const float normal = OC_INTERVAL - OC_DURATION;
+#else
+    const float normal = OC_INTERVAL;
+#endif
+    return oc_active ? normal + OC_DURATION - oc_timer : normal - oc_timer;
+}
+
+static void yeti_pulse(enemy_t *e)
+{
+    for (int k = 0; k < MAX_TW; k++) {
+        tower_t *t = &tw[k];
+        if (!t->used) continue;
+        float dx = t->x - e->x, dy = t->y - e->y;
+        if (dx * dx + dy * dy < 75 * 75) t->slow_t = 2.5f;
+    }
+    for (int k = 0; k < 24; k++) {
+        float a = k * PI / 12;
+        particle(e->x, e->y - 8, cosf(a) * 70, sinf(a) * 70, 0.6f, RGB(190, 230, 255), 2, false);
+    }
+    snd_play(900, 300, 300, 0.6f, 0.4f);
+}
 
 static void kill_enemy(enemy_t *e)
 {
     e->alive = false;
     const edef_t *d = &EDEF[e->type];
-    credits += d->reward;
+    /* rewards grow with level, but slower than HP */
+    int reward = (int)(d->reward * (1.0f + 0.6f * (level_hp_mult(level) - 1.0f)) + 0.5f);
+    credits += reward;
     char b[16];
-    sprintf(b, "+%d", d->reward);
+    sprintf(b, "+%d", reward);
     float_text(e->x, e->y - 14, b, RGB(255, 220, 60));
-    int n = d->boss ? 60 : 10;
+    bool big = is_big(e->type);
+    int n = big ? 60 : 10;
     for (int i = 0; i < n; i++) {
-        float a = rndf() * 2 * PI, sp = rndr(10, d->boss ? 80 : 40);
+        float a = rndf() * 2 * PI, sp = rndr(10, big ? 80 : 40);
         particle(e->x, e->y - 4, cosf(a) * sp, sinf(a) * sp - 20, rndr(0.3f, 0.7f),
-                 i & 1 ? RGB(230, 230, 210) : RGB(140, 130, 120), 1 + (d->boss ? 1 : 0), true);
+                 i & 1 ? RGB(230, 230, 210) : RGB(140, 130, 120), 1 + (big ? 1 : 0), true);
     }
-    if (d->boss) {
-        explosion(e->x, e->y, 40);
-        boss_idx = -1;
-        show_banner("BOSS DEFEATED!");
+    if (e->type == E_YETI) yeti_pulse(e);
+    if (big) {
+        explosion(e->x, e->y, d->boss ? 40 : 28);
+        show_banner(d->boss ? "BOSS DEFEATED!" : "MINI BOSS DOWN!");
         snd_play(200, 40, 1200, 0.8f, 0.9f);
     } else {
         snd_play(500, 180, 90, 0.4f, 0.35f);
     }
 }
 
-static void damage(enemy_t *e, float amt, bool pierce)
+static void damage_ex(enemy_t *e, float amt, bool pierce, bool fire)
 {
     if (!e->alive) return;
     if (!pierce) amt *= 1.0f - EDEF[e->type].armor;
+    if (fire) {
+        e->fire_t = 0;
+        if (e->type == E_MAGMA) amt *= 0.7f;        /* resists fire */
+    }
     e->hp -= amt * dmg_mult();
     e->flash = 0.08f;
     if (e->hp <= 0) kill_enemy(e);
 }
+
+static void damage(enemy_t *e, float amt, bool pierce) { damage_ex(e, amt, pierce, false); }
 
 static void splash_damage(float x, float y, float r, float dmg, bool hits_air)
 {
@@ -602,6 +893,19 @@ static void splash_damage(float x, float y, float r, float dmg, bool hits_air)
     }
 }
 
+/* drone incendiary rounds: small blast that sets enemies on fire */
+static void incendiary(float x, float y, float r, float dmg, float burn_dps)
+{
+    for (int i = 0; i < MAX_EN; i++) {
+        enemy_t *e = &en[i];
+        if (!e->alive) continue;
+        float dx = e->x - x, dy = e->y - y;
+        if (dx * dx + dy * dy > r * r) continue;
+        damage_ex(e, dmg, false, true);
+        if (e->alive) { e->burn_t = 1.5f; e->burn_dps = fmaxf(e->burn_dps, burn_dps); }
+    }
+}
+
 static void update_enemies(float dt)
 {
     for (int i = 0; i < MAX_EN; i++) {
@@ -610,20 +914,37 @@ static void update_enemies(float dt)
         e->s += e->speed * dt;
         e->anim += dt * (e->speed / 6);
         if (e->flash > 0) e->flash -= dt;
+        if (e->tank_cd > 0) e->tank_cd -= dt;
+        e->fire_t += dt;
         if (e->burn_t > 0) {
             e->burn_t -= dt;
-            e->hp -= e->burn_dps * dt * dmg_mult();
+            e->fire_t = 0;
+            e->hp -= e->burn_dps * dt * dmg_mult() * (e->type == E_MAGMA ? 0.7f : 1.0f);
             if (rnd() % 6 == 0) particle(e->x + rndr(-3, 3), e->y - 6, 0, -20, 0.3f, RGB(255, 140, 20), 1, false);
             if (e->hp <= 0) { kill_enemy(e); continue; }
         }
+        /* treant: regrows bark unless it was burned in the last 3 s */
+        if (e->type == E_TREANT && e->fire_t > 3.0f && e->hp < e->maxhp) {
+            e->hp = fminf(e->maxhp, e->hp + e->maxhp * 0.025f * dt);
+            if (rnd() % 10 == 0) particle(e->x + rndr(-8, 8), e->y - rndr(4, 20), 0, -15, 0.5f, RGB(120, 230, 90), 1, false);
+        }
+        /* magma golem: smoking trail */
+        if (e->type == E_MAGMA && rnd() % 3 == 0)
+            particle(e->x + rndr(-6, 6), e->y, rndr(-4, 4), -8, 0.8f, rnd() & 1 ? RGB(255, 110, 20) : RGB(90, 60, 50), 1, false);
+        /* frost yeti: chilling roar every 6 s */
+        if (e->type == E_YETI) {
+            e->summon_t -= dt;
+            if (e->summon_t <= 0) { e->summon_t = 6; yeti_pulse(e); }
+        }
         if (e->s >= path_len) {
             e->alive = false;
-            int cost = EDEF[e->type].boss ? 10 : 1;
+            int cost = EDEF[e->type].boss ? 10 : EDEF[e->type].semi ? 5 : 1;
             lives -= cost;
-            if (EDEF[e->type].boss) boss_idx = -1;
             shake_t = 0.3f;
             snd_play(160, 80, 300, 0.3f, 0.7f);
-            float_text(e->x, e->y - 10, cost > 1 ? "-10" : "-1", RGB(255, 60, 60));
+            char b[8];
+            sprintf(b, "-%d", cost);
+            float_text(e->x, e->y - 10, b, RGB(255, 60, 60));
             continue;
         }
         float x, y, nx, ny, x2, y2;
@@ -663,7 +984,7 @@ static int find_target(tower_t *t, float range)
     return best;
 }
 
-static void fire_projectile(tower_t *t, int type, int target, float dmg, float splash)
+static void fire_projectile_at(float ox, float oy, float ang, int type, int target, float dmg, float splash, bool pierce)
 {
     for (int i = 0; i < MAX_PR; i++) {
         if (pr[i].alive) continue;
@@ -674,8 +995,9 @@ static void fire_projectile(tower_t *t, int type, int target, float dmg, float s
         p->target = target;
         p->dmg = dmg;
         p->splash = splash;
-        p->x = p->sx = t->x;
-        p->y = p->sy = t->y - 10;
+        p->pierce = pierce;
+        p->x = p->sx = ox;
+        p->y = p->sy = oy;
         if (type == P_BOMB) {
             enemy_t *e = &en[target];
             /* lead the target a little */
@@ -684,12 +1006,100 @@ static void fire_projectile(tower_t *t, int type, int target, float dmg, float s
             p->tx = lx; p->ty = ly;
             p->dur = 0.8f;
         } else {
-            float a = t->angle + rndr(-0.5f, 0.5f);
+            float a = ang + rndr(-0.5f, 0.5f);
             p->vx = cosf(a) * 60;
             p->vy = sinf(a) * 60;
             p->life = 4;
         }
         return;
+    }
+}
+
+static void fire_projectile(tower_t *t, int type, int target, float dmg, float splash)
+{
+    fire_projectile_at(t->x, t->y - 10, t->angle, type, target, dmg, splash, false);
+}
+
+/* ---- combat drone: IDLE_PAD -> LAUNCHING -> PATROL_COMBAT -> RETURNING -> REFUELING ---- */
+static float drone_flight(const tower_t *t) { return t->lvl >= 2 ? DRONE_FLIGHT_L2 : DRONE_FLIGHT; }
+static float drone_refuel(const tower_t *t) { return t->lvl >= 3 ? DRONE_REFUEL_L3 : DRONE_REFUEL; }
+
+static void update_drone(tower_t *t, float dt, float rate_k)
+{
+    const tdef_t *d = &TDEF[T_DRONE];
+    float leash = d->range * lvl_range(t->lvl);
+    float padx = t->x, pady = t->y - 6;
+    switch (t->dstate) {
+    case D_PAD: {
+        t->dx = padx; t->dy = pady; t->alt = 0;
+        tower_t probe = { .type = T_DRONE, .x = padx, .y = pady };
+        if (find_target(&probe, leash) >= 0) { t->dstate = D_LAUNCH; t->dtimer = 0.6f; snd_play(300, 900, 500, 0.4f, 0.3f); }
+        break;
+    }
+    case D_LAUNCH:
+        t->dtimer -= dt;
+        t->alt = 16 * (1 - fmaxf(0, t->dtimer) / 0.6f);
+        if (t->dtimer <= 0) { t->dstate = D_PATROL; t->fuel = drone_flight(t); t->alt = 16; t->target = -1; }
+        break;
+    case D_PATROL: {
+        t->fuel -= dt;
+        if (t->fuel <= 0) { t->fuel = 0; t->dstate = D_RETURN; t->target = -1; break; }
+        /* keep the most advanced enemy within the leash */
+        tower_t probe = { .type = T_DRONE, .x = padx, .y = pady };
+        if (t->target < 0 || !en[t->target].alive) t->target = find_target(&probe, leash);
+        else {
+            float ex = en[t->target].x - padx, ey = en[t->target].y - pady;
+            if (ex * ex + ey * ey > leash * leash) t->target = find_target(&probe, leash);
+        }
+        t->orbit += dt * 1.6f;
+        float gx = padx + cosf(t->orbit) * 20, gy = pady + sinf(t->orbit) * 12;
+        enemy_t *e = t->target >= 0 ? &en[t->target] : NULL;
+        if (e) { gx = e->x + cosf(t->orbit) * 30; gy = e->y + sinf(t->orbit) * 18; }
+        float vx = gx - t->dx, vy = gy - t->dy, dist = sqrtf(vx * vx + vy * vy);
+        if (dist > 1) {
+            float step = fminf(dist, DRONE_SPEED * dt);
+            t->dx += vx / dist * step;
+            t->dy += vy / dist * step;
+        }
+        if (!e) break;
+        float ex = e->x - t->dx, ey = e->y - t->dy, ed = sqrtf(ex * ex + ey * ey);
+        t->angle = atan2f(ey, ex);
+        float dmg = d->dmg * lvl_dmg(t->lvl);
+        if (ed < DRONE_GUN_RANGE && t->cool <= 0) {
+            t->cool = 1.0f / (d->rate * rate_k);
+            float r = DRONE_SPLASH * (t->lvl >= 2 ? 1.25f : 1.0f);
+            float burn = DRONE_BURN_DPS * lvl_dmg(t->lvl) * (t->lvl >= 3 ? 1.2f : 1.0f);
+            incendiary(e->x, e->y - 4, r, dmg, burn);
+            t->fire_vis = 0.06f;
+            particle(e->x + rndr(-3, 3), e->y - 5, rndr(-20, 20), rndr(-30, -5), 0.25f, RGB(255, 160, 40), 2, false);
+            if (rnd() % 3 == 0) snd_play(1500, 500, 30, 0.8f, 0.1f);
+        }
+        if (t->rcool > 0) t->rcool -= dt * rate_k;
+        if (t->rcool <= 0 && ed < leash) {
+            t->rcool = t->lvl >= 3 ? 2.0f : DRONE_ROCKET_CD;
+            fire_projectile_at(t->dx, t->dy - t->alt, t->angle, P_ROCKET, t->target, DRONE_ROCKET_DMG * lvl_dmg(t->lvl), 8, true);
+            snd_play(700, 200, 250, 0.7f, 0.3f);
+        }
+        break;
+    }
+    case D_RETURN: {
+        float vx = padx - t->dx, vy = pady - t->dy, dist = sqrtf(vx * vx + vy * vy);
+        if (dist <= 2) {
+            t->dx = padx; t->dy = pady;
+            t->alt -= dt * 30;
+            if (t->alt <= 0) { t->alt = 0; t->dstate = D_REFUEL; t->dtimer = drone_refuel(t); }
+        } else {
+            float step = fminf(dist, DRONE_SPEED * 1.3f * dt);
+            t->dx += vx / dist * step;
+            t->dy += vy / dist * step;
+            t->angle = atan2f(vy, vx);
+        }
+        break;
+    }
+    case D_REFUEL:
+        t->dtimer -= dt;
+        if (t->dtimer <= 0) { t->dtimer = 0; t->dstate = D_PAD; }
+        break;
     }
 }
 
@@ -702,9 +1112,17 @@ static void update_towers(float dt)
         if (t->build_anim > 0) { t->build_anim -= dt; continue; }
         float range = d->range * lvl_range(t->lvl);
         float dmg = d->dmg * lvl_dmg(t->lvl);
-        if (t->cool > 0) t->cool -= dt;
+        float rate_k = 1.0f;                     /* frost yeti aura halves fire rate */
+        if (t->slow_t > 0) { t->slow_t -= dt; rate_k = 0.5f; }
+        if (d->rate == 0) dmg *= rate_k;         /* continuous weapons: half damage instead */
+        if (t->cool > 0) t->cool -= dt * rate_k;
         if (t->fire_vis > 0) t->fire_vis -= dt;
+        if (oc_active && rnd() % 50 == 0) particle(t->x + rndr(-7, 7), t->y - rndr(6, 16), 0, -25, 0.4f, RGB(255, 190, 50), 1, false);
         t->spin += dt * (t->type == T_SAW ? 30 : 0);
+        if (t->type == T_DRONE) {
+            update_drone(t, dt, rate_k);
+            continue;
+        }
 
         if (t->type == T_SAW) {
             /* hits every ground enemy in range */
@@ -759,7 +1177,7 @@ static void update_towers(float dt)
                 while (a > PI) a -= 2 * PI;
                 while (a < -PI) a += 2 * PI;
                 if (fabsf(a) > 0.45f) continue;
-                damage(o, dmg * dt, true);
+                damage_ex(o, dmg * dt, true, true);
                 o->burn_t = 2.0f;
                 o->burn_dps = dmg * 0.5f;
             }
@@ -825,7 +1243,8 @@ static void update_projectiles(float dt)
                 float d = sqrtf(dx * dx + dy * dy);
                 if (d < 6) {
                     p->alive = false;
-                    damage(e, p->dmg * 0.6f, false);
+                    if (p->pierce) damage(e, p->dmg, true);     /* drone rocket: armor piercing */
+                    else damage(e, p->dmg * 0.6f, false);
                     splash_damage(p->x, p->y, p->splash, p->dmg * 0.4f, true);
                     explosion(p->x, p->y, 12);
                     snd_play(300, 60, 200, 0.9f, 0.4f);
@@ -865,6 +1284,102 @@ static bool any_enemies(void)
     return false;
 }
 
+/* ---- finish-line tent: allied tanks drive back down the path and crush monsters ---- */
+static int tanks_alive(void)
+{
+    int n = 0;
+    for (int i = 0; i < TANK_MAX; i++) n += tanks[i].alive;
+    return n;
+}
+
+static bool spawn_tank(void)
+{
+    for (int i = 0; i < TANK_MAX; i++) {
+        if (tanks[i].alive) continue;
+        tank_t *k = &tanks[i];
+        memset(k, 0, sizeof(*k));
+        k->alive = true;
+        k->s = exit_s();
+        k->maxhp = k->hp = TANK_HP * tank_scale();
+        path_at(k->s, &k->x, &k->y, NULL, NULL);
+        for (int j = 0; j < 12; j++) particle(tent_x, tent_y - 4, rndr(-30, 30), rndr(-30, 0), 0.5f, RGB(200, 190, 160), 2, false);
+        snd_play(90, 140, 600, 0.6f, 0.6f);
+        show_banner("TANK DEPLOYED!");
+        return true;
+    }
+    return false;
+}
+
+static void tank_explode(tank_t *k)
+{
+    k->alive = false;
+    explosion(k->x, k->y, 22);
+    snd_play(140, 30, 600, 0.9f, 0.8f);
+}
+
+static void update_tanks(float dt)
+{
+    if (tank_cool > 0) tank_cool -= dt;
+    /* one free tank per wave when the base is threatened */
+    if (free_tank && wave_active) {
+        for (int i = 0; i < MAX_EN; i++) {
+            if (en[i].alive && !EDEF[en[i].type].flying && en[i].s > path_len * TANK_FREE_AT) {
+                if (spawn_tank()) free_tank = false;
+                break;
+            }
+        }
+    }
+    float speed = TANK_SPEED * (map->theme == BIOME_SNOW ? 0.85f : 1.0f);
+    for (int i = 0; i < TANK_MAX; i++) {
+        tank_t *k = &tanks[i];
+        if (!k->alive) continue;
+        if (k->flash > 0) k->flash -= dt;
+        /* a boss or semi-boss in contact blocks the tank, and the tank holds it back */
+        bool engaged = false;
+        for (int j = 0; j < MAX_EN; j++) {
+            enemy_t *e = &en[j];
+            if (!e->alive || !is_big(e->type) || EDEF[e->type].flying || fabsf(e->s - k->s) > 9) continue;
+            engaged = true;
+            e->s = fmaxf(0, e->s - e->speed * dt);
+        }
+        if (!engaged) k->s -= speed * dt;
+        if (k->s <= 0) { k->alive = false; continue; }   /* drove off the map */
+        float x, y, x2, y2;
+        path_at(k->s, &x, &y, NULL, NULL);
+        path_at(fmaxf(0, k->s - 3), &x2, &y2, NULL, NULL);
+        k->x = x; k->y = y;
+        if (fabsf(x2 - x) + fabsf(y2 - y) > 0.1f) k->ang = atan2f(y2 - y, x2 - x);
+        if (rnd() % 4 == 0) particle(x - cosf(k->ang) * 9, y - sinf(k->ang) * 9, rndr(-6, 6), rndr(-10, 0), 0.4f, RGB(150, 140, 120), 1, false);
+        /* contact with ground enemies */
+        for (int j = 0; j < MAX_EN && k->alive; j++) {
+            enemy_t *e = &en[j];
+            if (!e->alive || EDEF[e->type].flying || e->tank_cd > 0) continue;
+            if (fabsf(e->s - k->s) > 9) continue;
+            bool big = is_big(e->type);
+            e->tank_cd = TANK_HIT_CD;
+            damage(e, (big ? TANK_CRUSH_BIG : TANK_CRUSH) * tank_scale(), true);
+            float left = e->alive ? e->hp : 0;
+            if (e->alive && !big) e->s = fmaxf(0, e->s - 12);    /* knockback */
+            float hurt = 10 + 0.25f * left * (1 + EDEF[e->type].armor);
+            if (hurt > k->maxhp * 0.45f) hurt = k->maxhp * 0.45f;
+            k->hp -= hurt;
+            k->flash = 0.1f;
+            for (int p = 0; p < 6; p++) particle(e->x, e->y - 4, rndr(-40, 40), rndr(-40, -5), 0.3f, RGB(255, 230, 120), 1, true);
+            snd_play(160, 80, 120, 0.8f, 0.4f);
+            if (k->hp <= 0) tank_explode(k);
+        }
+    }
+}
+
+static bool deploy_tank_manual(void)
+{
+    if (tank_cool > 0 || credits < TANK_COST || tanks_alive() >= TANK_MAX) return false;
+    if (!spawn_tank()) return false;
+    credits -= TANK_COST;
+    tank_cool = TANK_COOLDOWN;
+    return true;
+}
+
 /* returns: 0 playing, 1 won, -1 lost */
 static int sim_step(float dt)
 {
@@ -895,7 +1410,9 @@ static int sim_step(float dt)
         if (wave_timer <= 0) begin_next_wave(false);
     }
 
+    update_overcharge(dt);
     update_enemies(dt);
+    update_tanks(dt);
     update_towers(dt);
     update_projectiles(dt);
     update_particles(dt);
@@ -919,6 +1436,24 @@ static void draw_base(int x, int y, int lvl)
     for (int i = 0; i < lvl; i++) disc(x - 4 + i * 4, y + 4, 1, RGB(255, 220, 60));
 }
 
+static void draw_drone_sprite(float x, float y, float spin, bool firing, float ang)
+{
+    int cx = (int)x, cy = (int)y;
+    for (int k = 0; k < 4; k++) {
+        float a = PI / 4 + k * PI / 2;
+        float ex = x + cosf(a) * 7, ey = y + sinf(a) * 5;
+        thick_line(x, y, ex, ey, 2, RGB(50, 56, 64));
+        float r = 4;
+        float sp = spin * 3 + k;
+        line((int)(ex - cosf(sp) * r), (int)(ey - sinf(sp) * r * 0.5f), (int)(ex + cosf(sp) * r), (int)(ey + sinf(sp) * r * 0.5f), RGB(200, 210, 220));
+        pset((int)ex, (int)ey, RGB(30, 30, 30));
+    }
+    disc(cx, cy, 4, RGB(70, 84, 96));
+    disc(cx - 1, cy - 1, 2, RGB(120, 140, 156));
+    pset(cx + 2, cy - 2, ((int)(spin * 2) & 1) ? RGB(255, 60, 40) : RGB(120, 20, 10));
+    if (firing) disc((int)(x + cosf(ang) * 6), (int)(y + sinf(ang) * 6), 2, RGB(255, 200, 60));
+}
+
 static void draw_tower(tower_t *t)
 {
     int x = (int)t->x, y = (int)t->y;
@@ -930,9 +1465,28 @@ static void draw_tower(tower_t *t)
         return;
     }
     draw_base(x, y, t->lvl);
+    if (oc_active) disc_blend(x, y - 11, 10, RGB(255, 170, 40));     /* overcharge glow */
+    if (t->slow_t > 0) disc_blend(x, y - 11, 8, RGB(170, 220, 255));  /* frozen by a yeti */
     float a = t->angle, ca = cosf(a), sa = sinf(a);
     int hx = x, hy = y - 11;
     switch (t->type) {
+    case T_DRONE: {
+        /* landing pad with an H; the drone sits on it while idle or refuelling */
+        ellipse(hx, hy + 3, 9, 4, RGB(60, 66, 74));
+        rect(hx - 4, hy + 1, 1, 5, RGB(255, 220, 60));
+        rect(hx + 3, hy + 1, 1, 5, RGB(255, 220, 60));
+        rect(hx - 4, hy + 3, 8, 1, RGB(255, 220, 60));
+        if (t->dstate == D_PAD || t->dstate == D_REFUEL) draw_drone_sprite(hx, hy - 1, 0, false, 0);
+        if (t->dstate == D_REFUEL) {
+            float k = 1.0f - t->dtimer / drone_refuel(t);
+            int n = (int)(24 * k);
+            for (int i = 0; i < 24; i++) {
+                float aa = -PI / 2 + i * PI / 12;
+                pset((int)(hx + cosf(aa) * 13), (int)(hy + sinf(aa) * 9), i < n ? RGB(80, 220, 255) : RGB(40, 60, 80));
+            }
+        }
+        break;
+    }
     case T_GUN: {
         disc(hx, hy, 6, RGB(60, 70, 60));
         disc(hx - 1, hy - 1, 4, RGB(90, 105, 90));
@@ -1140,10 +1694,83 @@ static void draw_enemy(enemy_t *e)
         disc(x + d * 13, (int)(y - 36 + bob), 3, RGB(240, 180, 255));
         break;
     }
+    case E_MAGMA: {   /* hulking rock body with glowing cracks */
+        ellipse_blend(x, y + 2, 13, 4, BLACK);
+        int sw = (int)(sinf(e->anim) * 2);
+        rect(x - 7 + sw, y - 8, 5, 8, C(RGB(70, 50, 45)));
+        rect(x + 2 - sw, y - 8, 5, 8, C(RGB(70, 50, 45)));
+        ellipse(x, y - 17, 11, 10, C(RGB(84, 60, 52)));
+        ellipse(x - 2, y - 19, 7, 6, C(RGB(104, 76, 64)));
+        float glow = 0.5f + 0.5f * sinf(game_time * 5);
+        uint16_t lava = lerp565(RGB(255, 90, 10), RGB(255, 220, 60), glow);
+        line(x - 6, y - 20, x - 1, y - 14, lava);
+        line(x - 1, y - 14, x + 5, y - 18, lava);
+        line(x + 2, y - 24, x + 4, y - 19, lava);
+        disc(x + d * 3, y - 29, 5, C(RGB(90, 64, 54)));
+        pset(x + d * 5, y - 30, RGB(255, 200, 40));
+        pset(x + d * 2, y - 30, RGB(255, 200, 40));
+        disc(x - d * 12, y - 16, 4, C(RGB(84, 60, 52)));
+        disc(x + d * 12, y - 14, 4, C(RGB(84, 60, 52)));
+        break;
+    }
+    case E_YETI: {   /* white fur, blue face, icy horns */
+        ellipse_blend(x, y + 2, 12, 4, BLACK);
+        int sw = (int)(sinf(e->anim) * 2);
+        rect(x - 6 + sw, y - 8, 5, 8, C(RGB(210, 220, 230)));
+        rect(x + 1 - sw, y - 8, 5, 8, C(RGB(210, 220, 230)));
+        ellipse(x, y - 17, 11, 11, C(RGB(236, 242, 248)));
+        ellipse(x + d * 2, y - 15, 6, 6, C(RGB(200, 212, 226)));
+        disc(x + d * 3, y - 28, 6, C(RGB(240, 245, 250)));
+        disc(x + d * 5, y - 27, 3, C(RGB(110, 150, 200)));
+        pset(x + d * 5, y - 28, BLACK);
+        tri(x - 3, y - 32, x - 7, y - 39, x - 1, y - 33, C(RGB(170, 220, 255)));
+        tri(x + 5, y - 32, x + 9, y - 39, x + 3, y - 33, C(RGB(170, 220, 255)));
+        rect(x - d * 12, y - 20, 4, 12, C(RGB(225, 232, 240)));
+        rect(x + d * 10, y - 20, 4, 12, C(RGB(225, 232, 240)));
+        if (e->summon_t < 0.8f) ring(x, y - 12, (int)(10 + (0.8f - e->summon_t) * 70), RGB(170, 220, 255));
+        break;
+    }
+    case E_TREANT: {   /* walking tree with a mossy crown */
+        ellipse_blend(x, y + 2, 13, 4, BLACK);
+        int sw = (int)(sinf(e->anim) * 2);
+        thick_line(x - 4, y - 10, x - 7 + sw, y, 3, C(RGB(90, 62, 38)));
+        thick_line(x + 4, y - 10, x + 7 - sw, y, 3, C(RGB(90, 62, 38)));
+        rect(x - 5, y - 26, 10, 18, C(RGB(110, 76, 46)));
+        rect(x - 5, y - 26, 3, 18, C(RGB(132, 94, 58)));
+        pset(x + d * 2, y - 20, RGB(255, 230, 80));
+        pset(x + d * 2 + 2, y - 20, RGB(255, 230, 80));
+        thick_line(x, y - 22, x - 13, y - 30, 2, C(RGB(100, 70, 42)));
+        thick_line(x, y - 22, x + 13, y - 31, 2, C(RGB(100, 70, 42)));
+        disc(x, y - 33, 10, C(RGB(36, 110, 44)));
+        disc(x - 9, y - 30, 6, C(RGB(50, 136, 54)));
+        disc(x + 9, y - 31, 6, C(RGB(50, 136, 54)));
+        disc(x - 2, y - 37, 5, C(RGB(90, 176, 70)));
+        pset(x - 5, y - 34, RGB(240, 80, 120));
+        pset(x + 6, y - 32, RGB(240, 80, 120));
+        if (e->fire_t < 3.0f) disc_blend(x, y - 30, 6, RGB(255, 120, 20));
+        break;
+    }
+    case E_HARPY: {   /* storm bird-woman with lightning wings */
+        float fy = y - 24 + sinf(e->anim * 1.5f) * 3;
+        ellipse_blend(x, y + 2, 12, 3, BLACK);
+        float wing = sinf(e->anim * 5) * 8;
+        tri(x - 3, fy - 2, x - 22, fy - 10 - wing, x - 10, fy + 6, C(RGB(70, 80, 140)));
+        tri(x + 3, fy - 2, x + 22, fy - 10 - wing, x + 10, fy + 6, C(RGB(70, 80, 140)));
+        tri(x - 3, fy, x - 16, fy - 6 - wing, x - 8, fy + 4, C(RGB(110, 130, 200)));
+        tri(x + 3, fy, x + 16, fy - 6 - wing, x + 8, fy + 4, C(RGB(110, 130, 200)));
+        ellipse(x, (int)fy, 5, 7, C(RGB(150, 120, 170)));
+        disc(x + d * 2, (int)fy - 9, 4, C(RGB(220, 190, 170)));
+        rect(x - 4 + d * 2, (int)fy - 13, 8, 2, C(RGB(230, 230, 250)));
+        pset(x + d * 3, (int)fy - 9, RGB(255, 255, 120));
+        thick_line(x - 2, fy + 6, x - 4, fy + 11, 1, C(RGB(240, 200, 60)));
+        thick_line(x + 2, fy + 6, x + 4, fy + 11, 1, C(RGB(240, 200, 60)));
+        if (((int)(game_time * 6) % 5) == 0) line(x - 20, (int)(fy - 12 - wing), x - 14, (int)(fy - 4), RGB(255, 255, 160));
+        break;
+    }
     }
 #undef C
     /* health bar */
-    if (!EDEF[e->type].boss) {
+    if (!is_big(e->type)) {
         int top = y - (e->type == E_BAT ? 22 : e->type == E_ORC || e->type == E_KNIGHT ? 24 : 19);
         int w = 12;
         rect(x - w / 2, top, w, 2, RGB(60, 0, 0));
@@ -1179,9 +1806,35 @@ static void draw_icon(int type, int x, int y, bool dim)
     if (dim) rect_dark(x - 14, y - 14, 28, 26, 150);
 }
 
+static void quad(float cx, float cy, float ang, float hl, float hw, uint16_t c)
+{
+    float ca = cosf(ang), sa = sinf(ang);
+    float ax = cx + ca * hl - sa * hw, ay = cy + sa * hl + ca * hw;
+    float bx = cx + ca * hl + sa * hw, by = cy + sa * hl - ca * hw;
+    float qx = cx - ca * hl + sa * hw, qy = cy - sa * hl - ca * hw;
+    float dx = cx - ca * hl - sa * hw, dy = cy - sa * hl + ca * hw;
+    tri(ax, ay, bx, by, qx, qy, c);
+    tri(ax, ay, qx, qy, dx, dy, c);
+}
+
+static void draw_tank(const tank_t *k)
+{
+    bool fl = k->flash > 0;
+    ellipse_blend((int)k->x + 1, (int)k->y + 3, 11, 5, BLACK);
+    quad(k->x, k->y - 3, k->ang, 10, 7, fl ? WHITE : RGB(50, 56, 40));          /* tracks */
+    quad(k->x, k->y - 4, k->ang, 8, 5, fl ? WHITE : RGB(86, 104, 60));          /* hull */
+    disc((int)k->x, (int)k->y - 6, 4, RGB(104, 124, 72));
+    thick_line(k->x, k->y - 6, k->x + cosf(k->ang) * 11, k->y - 6 + sinf(k->ang) * 11, 2, RGB(40, 44, 36));
+    pset((int)k->x - 1, (int)k->y - 7, RGB(255, 255, 255));
+    int w = 16;
+    rect((int)k->x - w / 2, (int)k->y - 16, w, 2, RGB(0, 40, 0));
+    rect((int)k->x - w / 2, (int)k->y - 16, (int)(w * fmaxf(0, k->hp) / k->maxhp + 0.5f), 2, RGB(60, 220, 80));
+}
+
 static void draw_world(void)
 {
     blit(bg);
+    for (int i = 0; i < TANK_MAX; i++) if (tanks[i].alive) draw_tank(&tanks[i]);
 
     /* depth sort towers and enemies together */
     int order[MAX_EN + MAX_TW], n = 0;
@@ -1196,6 +1849,33 @@ static void draw_world(void)
     for (int i = 0; i < n; i++) {
         if (order[i] >= 1000) draw_tower(&tw[order[i] - 1000]);
         else draw_enemy(&en[order[i]]);
+    }
+
+    /* airborne drones with their shadow and fuel bar */
+    for (int i = 0; i < MAX_TW; i++) {
+        tower_t *t = &tw[i];
+        if (!t->used || t->type != T_DRONE || t->dstate == D_PAD || t->dstate == D_REFUEL || t->build_anim > 0) continue;
+        ellipse_blend((int)t->dx, (int)t->dy + 2, 6, 2, BLACK);
+        float y = t->dy - t->alt;
+        draw_drone_sprite(t->dx, y, game_time * 8, t->fire_vis > 0, t->angle);
+        if (t->fire_vis > 0 && t->target >= 0 && en[t->target].alive)
+            line((int)t->dx, (int)y, (int)en[t->target].x, (int)en[t->target].y - 5, RGB(255, 180, 60));
+        if (t->dstate == D_PATROL) {
+            float k = t->fuel / drone_flight(t);
+            rect((int)t->dx - 7, (int)y + 7, 14, 2, RGB(40, 30, 20));
+            rect((int)t->dx - 7, (int)y + 7, (int)(14 * k + 0.5f), 2, k > 0.25f ? RGB(80, 220, 255) : RGB(255, 120, 40));
+        }
+    }
+
+    /* tent: deploy button with price / cooldown */
+    {
+        bool ready = tank_cool <= 0 && credits >= TANK_COST && tanks_alive() < TANK_MAX;
+        int bx = tent_x, by = tent_y - 34;
+        round_rect(bx - 15, by - 1, 30, 10, 3, ready ? RGB(40, 120, 50) : RGB(70, 60, 50));
+        char b[12];
+        if (tank_cool > 0) sprintf(b, "%d", (int)tank_cool + 1);
+        else sprintf(b, "%d", TANK_COST);
+        text(bx - text_width(b, 1) / 2, by + 1, b, 1, ready ? WHITE : RGB(190, 180, 170));
     }
 
     /* projectiles */
@@ -1229,6 +1909,18 @@ static void draw_world(void)
         tower_t *t = &tw[sel_tower];
         ring((int)t->x, (int)t->y - 6, (int)(TDEF[t->type].range * lvl_range(t->lvl)), WHITE);
     }
+}
+
+/* boss bar target: an alive boss first, else a semi-boss */
+static int find_boss(void)
+{
+    int semi = -1;
+    for (int i = 0; i < MAX_EN; i++) {
+        if (!en[i].alive) continue;
+        if (EDEF[en[i].type].boss) return i;
+        if (EDEF[en[i].type].semi && semi < 0) semi = i;
+    }
+    return semi;
 }
 
 static void draw_hud(void)
@@ -1269,8 +1961,24 @@ static void draw_hud(void)
         }
     }
 
+    /* overcharge badge (left of the plank) */
+    if (wave > 0) {
+        float left = oc_seconds_left();
+        if (oc_active) {
+            float pulse = 0.5f + 0.5f * sinf(game_time * 8);
+            round_rect(28, 2, 80, 18, 4, lerp565(RGB(180, 100, 10), RGB(255, 170, 40), pulse));
+            sprintf(b, "OC+20%% %d", (int)left + 1);
+            text_shadow(33, 7, b, 1, WHITE);
+        } else {
+            round_rect(28, 2, 80, 18, 4, RGB(70, 50, 30));
+            sprintf(b, "OC IN %d", (int)left + 1);
+            text_shadow(36, 7, b, 1, left < 5 ? RGB(255, 200, 80) : RGB(200, 180, 150));
+        }
+    }
+
     /* boss bar */
-    if (boss_idx >= 0 && en[boss_idx].alive) {
+    int boss_idx = find_boss();
+    if (boss_idx >= 0) {
         enemy_t *e = &en[boss_idx];
         rect(100, 24, 200, 8, RGB(40, 0, 0));
         rect(100, 24, (int)(200 * fmaxf(0, e->hp) / e->maxhp), 8, RGB(200, 30, 50));
@@ -1285,13 +1993,15 @@ static void draw_hud(void)
     }
 }
 
-/* build menu: 6 buttons in a 3x2 panel near the spot */
+/* build menu: 7 buttons in a 4x2 panel near the spot */
+#define BM_COLS 4
+#define BM_W (8 + BM_COLS * 34)
 static void build_menu_rect(int *px, int *py)
 {
-    int x = spots[sel_spot].x - 54, y = spots[sel_spot].y - 82;
+    int x = spots[sel_spot].x - BM_W / 2, y = spots[sel_spot].y - 82;
     if (y < 20) y = spots[sel_spot].y + 14;
     if (x < 2) x = 2;
-    if (x > SCR_W - 110) x = SCR_W - 110;
+    if (x > SCR_W - BM_W - 2) x = SCR_W - BM_W - 2;
     if (y > SCR_H - 74) y = SCR_H - 74;
     *px = x; *py = y;
 }
@@ -1301,10 +2011,10 @@ static void draw_build_menu(void)
     int x0, y0;
     build_menu_rect(&x0, &y0);
     ring(spots[sel_spot].x, spots[sel_spot].y, 12, WHITE);
-    round_rect(x0, y0, 108, 72, 6, RGB(70, 45, 25));
-    round_rect(x0 + 2, y0 + 2, 104, 68, 5, RGB(110, 75, 45));
+    round_rect(x0, y0, BM_W, 72, 6, RGB(70, 45, 25));
+    round_rect(x0 + 2, y0 + 2, BM_W - 4, 68, 5, RGB(110, 75, 45));
     for (int i = 0; i < T_COUNT; i++) {
-        int bx = x0 + 4 + (i % 3) * 34, by = y0 + 4 + (i / 3) * 33;
+        int bx = x0 + 4 + (i % BM_COLS) * 34, by = y0 + 4 + (i / BM_COLS) * 33;
         bool locked = !sv.tw_unlocked[i];
         bool afford = credits >= TDEF[i].cost;
         round_rect(bx, by, 32, 31, 4, locked ? RGB(50, 40, 35) : afford ? RGB(150, 110, 70) : RGB(90, 70, 55));
@@ -1369,9 +2079,10 @@ static int level_input(void)
     if (sel_spot >= 0) {
         int x0, y0;
         build_menu_rect(&x0, &y0);
-        if (x >= x0 && x < x0 + 108 && y >= y0 && y < y0 + 72) {
-            int i = ((y - y0 - 4) / 33) * 3 + (x - x0 - 4) / 34;
-            if (i >= 0 && i < T_COUNT) {
+        if (x >= x0 && x < x0 + BM_W && y >= y0 && y < y0 + 72) {
+            int col = (x - x0 - 4) / 34, row = (y - y0 - 4) / 33;
+            int i = row * BM_COLS + col;
+            if (col >= 0 && col < BM_COLS && row >= 0 && row < 2 && i < T_COUNT) {
                 if (!sv.tw_unlocked[i]) { show_banner("UNLOCK IN THE ARMORY"); snd_play(200, 150, 120, 0, 0.4f); }
                 else if (credits < TDEF[i].cost) { show_banner("NOT ENOUGH CREDITS"); snd_play(200, 150, 120, 0, 0.4f); }
                 else {
@@ -1435,6 +2146,16 @@ static int level_input(void)
         return R_NONE;
     }
 
+    /* command tent (and its price tag above it): deploy a tank */
+    if (abs(x - tent_x) < 16 && y > tent_y - 36 && y < tent_y + 6) {
+        if (deploy_tank_manual()) return R_NONE;
+        if (tanks_alive() >= TANK_MAX) show_banner("TANKS ALREADY OUT");
+        else if (tank_cool > 0) show_banner("TANK RELOADING");
+        else show_banner("NOT ENOUGH CREDITS");
+        snd_play(200, 150, 120, 0, 0.4f);
+        return R_NONE;
+    }
+
     for (int i = 0; i < nspots; i++) {
         int dx = x - spots[i].x, dy = y - spots[i].y + 6;
         if (dx * dx + dy * dy < 16 * 16) {
@@ -1450,17 +2171,36 @@ static int level_input(void)
 /* ======================================================================================
  *  Menus
  * ==================================================================================== */
-static const pt_t NODES[NLEVELS] = {
+static const pt_t CLASSIC_NODES[12] = {
     {40,190},{90,160},{60,115},{110,72},{170,96},{210,150},{260,190},{300,140},{260,92},{300,50},{350,84},{360,150},
 };
 
-static void parchment(void)
+/* node position of level l on its region page */
+static pt_t node_pos(int l)
+{
+    int r = level_region(l);
+    if (r == 0) return CLASSIC_NODES[l];
+    int i = l - REGIONS[r].first;
+    int row = i / 6, col = i % 6;
+    if (row & 1) col = 5 - col;                     /* serpentine */
+    pt_t p = { (int16_t)(52 + col * 59), (int16_t)(66 + row * 56) };
+    return p;
+}
+
+static const uint16_t PARCH[NREGIONS][2] = {
+    { RGB(232, 210, 160), RGB(170, 130, 80) },
+    { RGB(222, 232, 240), RGB(130, 150, 176) },
+    { RGB(200, 222, 160), RGB(90, 120, 60) },
+    { RGB(240, 214, 160), RGB(190, 130, 70) },
+};
+
+static void parchment(int region)
 {
     for (int y = 0; y < SCR_H; y++) {
         for (int x = 0; x < SCR_W; x++) {
             uint32_t h = hash2(x / 3, y / 3);
             float vig = ((x - 200) * (x - 200)) / 60000.0f + ((y - 120) * (y - 120)) / 30000.0f;
-            uint16_t c = lerp565(RGB(232, 210, 160), RGB(170, 130, 80), vig * 0.6f);
+            uint16_t c = lerp565(PARCH[region][0], PARCH[region][1], vig * 0.6f);
             if ((h & 7) == 0) c = shade565(c, 0.95f);
             g_scr[y * SCR_W + x] = c;
         }
@@ -1484,49 +2224,86 @@ static void draw_star(int x, int y, bool on)
 
 /* returns level index to play, -1 = back to desktop, -2 = armory */
 static uint16_t *menu_bg;
+static int menu_region = -1;    /* region drawn into menu_bg */
+static int page = -1;           /* region shown on the world map */
+
+static void render_menu_bg(int region)
+{
+    uint16_t *s = g_scr;
+    g_scr = menu_bg;
+    parchment(region);
+    const region_t *rg = &REGIONS[region];
+    for (int i = rg->first; i < rg->first + rg->count - 1; i++) {
+        pt_t a = node_pos(i), b = node_pos(i + 1);
+        for (int k = 0; k < 10; k += 2) {
+            float t = k / 10.0f;
+            disc((int)(a.x + (b.x - a.x) * t), (int)(a.y + (b.y - a.y) * t), 1, RGB(130, 90, 50));
+        }
+    }
+    /* map doodles: trees / mountains / pines / palms per region */
+    for (int i = 0; i < 26; i++) {
+        int x = (int)(hash2(i, 1 + region) % 340) + 30, y = (int)(hash2(i, 2 + region) % 160) + 40;
+        bool near = false;
+        for (int k = rg->first; k < rg->first + rg->count; k++) { pt_t p = node_pos(k); if (abs(p.x - x) < 24 && abs(p.y - y) < 26) near = true; }
+        if (near) continue;
+        if (i & 1) { tri(x - 8, y + 6, x + 8, y + 6, x, y - 8, region == 3 ? RGB(200, 150, 90) : RGB(150, 120, 90)); tri(x - 3, y - 3, x + 3, y - 3, x, y - 8, region == 3 ? RGB(230, 190, 120) : RGB(240, 240, 240)); }
+        else if (region == 1) { tri(x - 5, y + 4, x + 5, y + 4, x, y - 8, RGB(40, 90, 80)); rect(x - 1, y + 4, 2, 3, RGB(110, 80, 50)); }
+        else if (region == 3) { rect(x - 1, y - 6, 3, 10, RGB(60, 130, 70)); rect(x - 4, y - 3, 3, 2, RGB(60, 130, 70)); }
+        else { disc(x, y, 5, region == 2 ? RGB(40, 110, 50) : RGB(90, 130, 60)); rect(x - 1, y + 4, 2, 4, RGB(110, 80, 50)); }
+    }
+    g_scr = s;
+    menu_region = region;
+}
+
+static bool region_open(int r) { return sv.unlocked >= REGIONS[r].first; }
 
 static int level_select(void)
 {
-    if (!menu_bg) {
-        menu_bg = malloc(SCR_W * SCR_H * 2);
-        uint16_t *s = g_scr;
-        g_scr = menu_bg;
-        parchment();
-        for (int i = 0; i < NLEVELS - 1; i++) {
-            for (int k = 0; k < 10; k += 2) {
-                float t = k / 10.0f;
-                disc((int)(NODES[i].x + (NODES[i + 1].x - NODES[i].x) * t), (int)(NODES[i].y + (NODES[i + 1].y - NODES[i].y) * t), 1, RGB(130, 90, 50));
-            }
-        }
-        /* map doodles: trees and mountains */
-        for (int i = 0; i < 26; i++) {
-            int x = (int)(hash2(i, 1) % 380) + 10, y = (int)(hash2(i, 2) % 200) + 30;
-            bool near = false;
-            for (int k = 0; k < NLEVELS; k++) if (abs(NODES[k].x - x) < 22 && abs(NODES[k].y - y) < 22) near = true;
-            if (near) continue;
-            if (i & 1) { tri(x - 8, y + 6, x + 8, y + 6, x, y - 8, RGB(150, 120, 90)); tri(x - 3, y - 3, x + 3, y - 3, x, y - 8, RGB(240, 240, 240)); }
-            else { disc(x, y, 5, RGB(90, 130, 60)); rect(x - 1, y + 4, 2, 4, RGB(110, 80, 50)); }
-        }
-        g_scr = s;
-    }
+    if (!menu_bg) menu_bg = malloc(SCR_W * SCR_H * 2);
+    if (!menu_bg) return -1;
+    if (page < 0) page = level_region(sv.unlocked);
     while (true) {
+        if (menu_region != page) render_menu_bg(page);
         input_update();
         blit(menu_bg);
-        text_center(SCR_W / 2, 8, "IRON BASTION", 3, RGB(120, 40, 20));
+        const region_t *rg = &REGIONS[page];
+        text_center(SCR_W / 2, 6, "IRON BASTION", 2, RGB(120, 40, 20));
+        char b[40];
+        snprintf(b, sizeof(b), "%s  %d-%d", rg->name, rg->first + 1, rg->first + rg->count);
+        text_center(SCR_W / 2, 24, b, 1, RGB(90, 50, 20));
         draw_gold(10, 226);
-        for (int i = 0; i < NLEVELS; i++) {
-            int x = NODES[i].x, y = NODES[i].y;
+        for (int i = rg->first; i < rg->first + rg->count; i++) {
+            pt_t p = node_pos(i);
+            int x = p.x, y = p.y;
             bool open = i <= sv.unlocked;
-            bool boss = is_boss_level(i);
+            int kind = level_kind(i);
+            bool boss = kind == LK_BOSS, semi = kind == LK_SEMI;
+            uint16_t c1 = boss ? RGB(170, 30, 30) : semi ? RGB(150, 80, 20) : RGB(60, 110, 200);
+            uint16_t c2 = boss ? RGB(220, 60, 50) : semi ? RGB(230, 130, 40) : RGB(90, 150, 240);
             ellipse_blend(x + 2, y + 4, 11, 4, BLACK);
-            disc(x, y, boss ? 11 : 9, open ? (boss ? RGB(170, 30, 30) : RGB(60, 110, 200)) : RGB(110, 100, 90));
-            disc(x, y, boss ? 9 : 7, open ? (boss ? RGB(220, 60, 50) : RGB(90, 150, 240)) : RGB(140, 130, 120));
-            char b[4];
+            disc(x, y, boss ? 11 : 9, open ? c1 : RGB(110, 100, 90));
+            disc(x, y, boss ? 9 : 7, open ? c2 : RGB(140, 130, 120));
             sprintf(b, "%d", i + 1);
             text_center(x, y - 3, open ? b : "?", 1, WHITE);
             if (boss) text_center(x, y - 20, "BOSS", 1, RGB(160, 30, 20));
-            for (int s = 0; s < 3 && open; s++) draw_star(x - 8 + s * 8, y + 15, s < sv.stars[i]);
+            else if (semi) text_center(x, y - 19, "MINI", 1, RGB(150, 70, 10));
+            for (int s = 0; s < 3 && open; s++) draw_star(x - 8 + s * 8, y + 15, s < stars_get(i));
         }
+        if (!region_open(page)) {
+            rect_dark(0, 40, SCR_W, 160, 110);
+            snprintf(b, sizeof(b), "BEAT LEVEL %d TO OPEN", rg->first);
+            text_center(SCR_W / 2, 112, b, 2, WHITE);
+        }
+        /* region arrows */
+        if (page > 0) { round_rect(4, 104, 22, 30, 5, RGB(90, 55, 30)); text_center(15, 115, "<", 1, WHITE); }
+        if (page < NREGIONS - 1) { round_rect(SCR_W - 26, 104, 22, 30, 5, RGB(90, 55, 30)); text_center(SCR_W - 15, 115, ">", 1, WHITE); }
+        /* difficulty */
+        const tier_t *tr = &TIERS[sv.difficulty];
+        uint16_t tc = sv.difficulty == 0 ? RGB(40, 130, 60) : sv.difficulty == 1 ? RGB(180, 110, 20) : RGB(170, 40, 40);
+        round_rect(120, 211, 146, 27, 6, tc);
+        text_center(193, 214, tr->name, 1, WHITE);
+        snprintf(b, sizeof(b), "HP X%.2f  GOLD X%.2f", tr->hp, tr->gold);
+        text_center(193, 226, b, 1, RGB(255, 240, 200));
         round_rect(SCR_W - 92, 204, 86, 30, 6, RGB(90, 55, 30));
         text_center(SCR_W - 49, 215, "ARMORY", 2, RGB(255, 220, 60));
         round_rect(4, 4, 50, 22, 6, RGB(90, 55, 30));
@@ -1535,15 +2312,19 @@ static int level_select(void)
 
         if (tap_in(0, 0, 60, 30)) return -1;
         if (tap_in(SCR_W - 96, 200, 96, 40)) return -2;
-        for (int i = 0; i <= sv.unlocked && i < NLEVELS; i++) {
-            if (tap_in(NODES[i].x - 14, NODES[i].y - 14, 28, 28)) { snd_play(600, 1200, 120, 0, 0.5f); return i; }
+        if (tap_in(116, 208, 154, 32)) { sv.difficulty = (uint8_t)((sv.difficulty + 1) % 3); save_store(); snd_play(700, 900, 60, 0, 0.4f); }
+        if (page > 0 && tap_in(0, 96, 34, 46)) { page--; snd_play(500, 700, 60, 0, 0.3f); continue; }
+        if (page < NREGIONS - 1 && tap_in(SCR_W - 34, 96, 34, 46)) { page++; snd_play(500, 700, 60, 0, 0.3f); continue; }
+        for (int i = rg->first; i <= sv.unlocked && i < rg->first + rg->count; i++) {
+            pt_t p = node_pos(i);
+            if (tap_in(p.x - 14, p.y - 14, 28, 28)) { snd_play(600, 1200, 120, 0, 0.5f); return i; }
         }
     }
 }
 
 static void armory(void)
 {
-    int sel = 0;   /* 0..5 turrets, 6..8 perks */
+    int sel = 0;   /* 0..T_COUNT-1 turrets, then 3 perks */
     while (true) {
         input_update();
         blit(menu_bg);
@@ -1553,20 +2334,20 @@ static void armory(void)
 
         /* turret cards */
         for (int i = 0; i < T_COUNT; i++) {
-            int x = 8 + (i % 3) * 64, y = 26 + (i / 3) * 62;
+            int x = 8 + (i % 4) * 49, y = 26 + (i / 4) * 62;
             bool own = sv.tw_unlocked[i];
-            round_rect(x, y, 60, 58, 5, sel == i ? RGB(255, 220, 60) : RGB(70, 45, 25));
-            round_rect(x + 2, y + 2, 56, 54, 4, own ? RGB(130, 95, 60) : RGB(80, 65, 50));
-            draw_icon(i, x + 30, y + 22, !own);
+            round_rect(x, y, 46, 58, 5, sel == i ? RGB(255, 220, 60) : RGB(70, 45, 25));
+            round_rect(x + 2, y + 2, 42, 54, 4, own ? RGB(130, 95, 60) : RGB(80, 65, 50));
+            draw_icon(i, x + 23, y + 22, !own);
             char b[12];
             if (own) sprintf(b, "%dC", TDEF[i].cost);
             else sprintf(b, "%dG", TDEF[i].unlock_gold);
-            text_center(x + 30, y + 46, b, 1, own ? RGB(255, 255, 255) : RGB(255, 220, 60));
+            text_center(x + 23, y + 46, b, 1, own ? RGB(255, 255, 255) : RGB(255, 220, 60));
         }
         /* perks */
         for (int p = 0; p < 3; p++) {
             int x = 8 + p * 64, y = 152;
-            round_rect(x, y, 60, 50, 5, sel == 6 + p ? RGB(255, 220, 60) : RGB(70, 45, 25));
+            round_rect(x, y, 60, 50, 5, sel == T_COUNT + p ? RGB(255, 220, 60) : RGB(70, 45, 25));
             round_rect(x + 2, y + 2, 56, 46, 4, RGB(60, 70, 110));
             uint16_t col = p == 0 ? RGB(255, 120, 60) : p == 1 ? RGB(255, 220, 60) : RGB(240, 80, 90);
             if (p == 0) { thick_line(x + 22, y + 24, x + 38, y + 8, 4, col); disc(x + 38, y + 8, 3, WHITE); }
@@ -1600,7 +2381,7 @@ static void armory(void)
             if (sv.tw_unlocked[sel]) text(px + 10, py + 150, "UNLOCKED", 2, RGB(40, 140, 60));
             else { can = sv.gold >= d->unlock_gold; price = d->unlock_gold; }
         } else {
-            int p = sel - 6;
+            int p = sel - T_COUNT;
             text(px + 10, py + 10, PERK_NAME[p], 2, RGB(90, 40, 20));
             text(px + 10, py + 40, PERK_DESC[p], 1, RGB(60, 40, 30));
             text(px + 10, py + 52, "PER RANK. PERMANENT.", 1, RGB(60, 40, 30));
@@ -1621,13 +2402,13 @@ static void armory(void)
         plat_present();
 
         if (tap_in(0, 204, 84, 36)) return;
-        for (int i = 0; i < T_COUNT; i++) if (tap_in(8 + (i % 3) * 64, 26 + (i / 3) * 62, 60, 58)) { sel = i; snd_play(900, 900, 30, 0, 0.3f); }
-        for (int p = 0; p < 3; p++) if (tap_in(8 + p * 64, 152, 60, 50)) { sel = 6 + p; snd_play(900, 900, 30, 0, 0.3f); }
+        for (int i = 0; i < T_COUNT; i++) if (tap_in(8 + (i % 4) * 49, 26 + (i / 4) * 62, 46, 58)) { sel = i; snd_play(900, 900, 30, 0, 0.3f); }
+        for (int p = 0; p < 3; p++) if (tap_in(8 + p * 64, 152, 60, 50)) { sel = T_COUNT + p; snd_play(900, 900, 30, 0, 0.3f); }
         if (price && tap_in(px + 10, py + 140, 168, 26)) {
             if (!can) { snd_play(200, 150, 150, 0, 0.4f); continue; }
             sv.gold -= price;
             if (sel < T_COUNT) sv.tw_unlocked[sel] = 1;
-            else sv.perk[sel - 6]++;
+            else sv.perk[sel - T_COUNT]++;
             save_store();
             snd_play(500, 1500, 300, 0, 0.5f);
         }
@@ -1736,9 +2517,10 @@ static int play_level(int l)
             int stars = 0, gold;
             if (won) {
                 stars = lives >= max_lives ? 3 : lives >= max_lives / 2 ? 2 : 1;
-                gold = 40 + 15 * l + 15 * stars;
-                if (sv.stars[l] >= stars) gold /= 2;          /* replays pay half */
-                if (stars > sv.stars[l]) sv.stars[l] = (uint8_t)stars;
+                gold = (l < 12 ? 40 + 15 * l : 220 + 6 * (l - 12)) + 15 * stars;
+                gold = (int)(gold * TIERS[sv.difficulty].gold + 0.5f);
+                if (stars_get(l) >= stars) gold /= 2;         /* replays pay half */
+                if (stars > stars_get(l)) stars_set(l, stars);
                 if (l + 1 > sv.unlocked && l + 1 < NLEVELS) sv.unlocked = (uint8_t)(l + 1);
                 snd_play(523, 523, 150, 0, 0.5f);
                 snd_play(659, 1046, 500, 0, 0.4f);
@@ -1766,5 +2548,362 @@ void td_run(void)
             if (r == 0) break;
             if (r == 2) l++;
         }
+        page = level_region(l);
     }
+}
+
+/* ======================================================================================
+ *  On-device self-test. Started from the desktop with the serial command "X" (quick)
+ *  or "XF" (adds a bot soak of all 62 levels). Silent, never writes the save; prints
+ *  "TEST ..." lines and "SELFTEST DONE fails=N".
+ * ==================================================================================== */
+static int st_fail;
+#define CHECK(cond, ...) do { if (!(cond)) { st_fail++; printf("  FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+static void st_build(int spot, int type, int lvl)
+{
+    tower_t *t = &tw[spot];
+    memset(t, 0, sizeof(*t));
+    t->used = true; t->type = (uint8_t)type; t->lvl = (uint8_t)lvl; t->spot = spot;
+    t->x = spots[spot].x; t->y = spots[spot].y + 2; t->target = -1; t->angle = PI / 2;
+    t->invested = TDEF[type].cost;
+    spot_tower[spot] = spot;
+}
+
+static void st_save(void)
+{
+    int f0 = st_fail;
+    save_v1_t old;
+    memset(&old, 0, sizeof(old));
+    old.magic = SAVE_MAGIC; old.gold = 1234; old.unlocked = 11;
+    for (int l = 0; l < 12; l++) old.stars[l] = (uint8_t)(l % 3 + 1);
+    uint8_t tws[6] = { 1, 1, 1, 0, 1, 0 };
+    memcpy(old.tw_unlocked, tws, 6);
+    old.perk[0] = 3; old.perk[1] = 2; old.perk[2] = 4;
+    save_fresh();
+    migrate_v1(&old);
+    CHECK(sv.magic == SAVE2_MAGIC && sv.version == SAVE_VERSION, "header");
+    CHECK(sv.gold == 1234, "gold %ld", (long)sv.gold);
+    for (int l = 0; l < 12; l++) CHECK(stars_get(l) == l % 3 + 1, "stars L%d = %d", l + 1, stars_get(l));
+    for (int l = 12; l < NLEVELS; l++) CHECK(stars_get(l) == 0, "stars L%d not zero", l + 1);
+    CHECK(sv.unlocked == 12, "beat L12 -> snow open (unlocked=%d)", sv.unlocked);
+    for (int t = 0; t < 6; t++) CHECK(sv.tw_unlocked[t] == tws[t], "turret %d", t);
+    CHECK(sv.tw_unlocked[T_DRONE] == 0, "drone must start locked");
+    CHECK(sv.perk[0] == 3 && sv.perk[1] == 2 && sv.perk[2] == 4, "perks");
+    CHECK(sv.difficulty == 0, "difficulty");
+    old.stars[11] = 0; old.unlocked = 7;
+    save_fresh();
+    migrate_v1(&old);
+    CHECK(sv.unlocked == 7, "partial progress unlocked=%d", sv.unlocked);
+    save_fresh();
+    for (int l = 0; l < NLEVELS; l++) stars_set(l, (l * 7) % 4);
+    for (int l = 0; l < NLEVELS; l++) CHECK(stars_get(l) == (l * 7) % 4, "star packing L%d", l + 1);
+    printf("TEST save-migration %s (v1 %u bytes -> v2 %u bytes)\n", st_fail == f0 ? "PASS" : "FAIL",
+           (unsigned)sizeof(save_v1_t), (unsigned)sizeof(save_t));
+}
+
+static void st_levels(void)
+{
+    int f0 = st_fail, kinds[3] = { 0 };
+    for (int l = 0; l < NLEVELS; l++) {
+        start_level(l);
+        kinds[level_kind(l)]++;
+        CHECK(nspots >= 8, "L%d only %d build spots", l + 1, nspots);
+        CHECK(path_dist(tent_x, tent_y) >= 16, "L%d tent on the path", l + 1);
+        for (int i = 0; i < nspots; i++) {
+            CHECK(path_dist(spots[i].x, spots[i].y) >= 22.5f, "L%d spot %d on path", l + 1, i);
+            CHECK(abs(spots[i].x - tent_x) >= 30 || abs(spots[i].y - tent_y) >= 30, "L%d spot %d on tent", l + 1, i);
+        }
+        float hm = level_hp_mult(l);
+        printf("  L%-2d %-18s %-6s spots %2d kind %s hp x%.2f path %d\n", l + 1, level_name, REGIONS[level_region(l)].name,
+               nspots, level_kind(l) == LK_BOSS ? "BOSS" : level_kind(l) == LK_SEMI ? "SEMI" : "-   ", hm, (int)path_len);
+    }
+    CHECK(kinds[LK_BOSS] == 6, "boss levels %d", kinds[LK_BOSS]);
+    CHECK(kinds[LK_SEMI] == 11, "semi levels %d", kinds[LK_SEMI]);
+    printf("TEST level-table %s (%d normal, %d semi, %d boss)\n", st_fail == f0 ? "PASS" : "FAIL", kinds[0], kinds[1], kinds[2]);
+}
+
+static void st_overcharge(void)
+{
+    int f0 = st_fail;
+    start_level(12);
+    wave = 1;                         /* clock runs from the first wave; no spawns queued */
+    sv.perk[0] = 5;
+    float t = 0, on1 = -1, off1 = -1, on2 = -1, mult_on = 0, mult_off = 0;
+    bool prev = false;
+    for (int i = 0; i < 140 * 60; i++) {
+        sim_step(DT);
+        t += DT;
+        if (oc_active && !prev) { if (on1 < 0) on1 = t; else if (on2 < 0) on2 = t; }
+        if (!oc_active && prev && off1 < 0) off1 = t;
+        if (i == 30 * 60) mult_off = dmg_mult();
+        if (i == 64 * 60) mult_on = dmg_mult();
+        prev = oc_active;
+    }
+#if OC_INSIDE_INTERVAL
+    const float e_on = OC_INTERVAL - OC_DURATION, e_cycle = OC_INTERVAL;
+#else
+    const float e_on = OC_INTERVAL, e_cycle = OC_INTERVAL + OC_DURATION;
+#endif
+    CHECK(fabsf(on1 - e_on) < 0.05f, "first overcharge at %.2f s, want %.1f", on1, e_on);
+    CHECK(fabsf(off1 - (e_on + OC_DURATION)) < 0.05f, "overcharge ended at %.2f s", off1);
+    CHECK(fabsf(on2 - (e_on + e_cycle)) < 0.05f, "second overcharge at %.2f s", on2);
+    CHECK(fabsf(mult_off - 1.5f) < 0.001f && fabsf(mult_on - 1.8f) < 0.001f, "sharper ammo x overcharge = %.3f / %.3f", mult_off, mult_on);
+    /* paused: frames are drawn but the sim is not stepped, so the clock must not move */
+    float before = oc_timer;
+    for (int i = 0; i < 20; i++) { draw_world(); draw_hud(); }
+    CHECK(oc_timer == before, "overcharge clock moved while paused");
+    printf("TEST overcharge %s (on %.2fs, off %.2fs, again %.2fs, mult %.2f -> %.2f)\n", st_fail == f0 ? "PASS" : "FAIL",
+           on1, off1, on2, mult_off, mult_on);
+}
+
+/* keep a goblin near the pad so the drone always has work */
+static void st_feed(float near_s)
+{
+    for (int i = 0; i < MAX_EN; i++) if (en[i].alive) return;
+    spawn_enemy(E_GOBLIN, fmaxf(0, near_s - 30));
+}
+
+static void st_drone(void)
+{
+    int f0 = st_fail;
+    start_level(12);
+    st_build(0, T_DRONE, 1);
+    tower_t *d = &tw[0];
+    float best = 1e9f, near_s = 0;
+    for (float s = 0; s < path_len; s += 2) {
+        float x, y;
+        path_at(s, &x, &y, NULL, NULL);
+        float dd = (x - d->x) * (x - d->x) + (y - d->y) * (y - d->y);
+        if (dd < best) { best = dd; near_s = s; }
+    }
+    lives = 100000;
+    int c0 = credits;
+    float t = 0, enter[5][3];
+    int cycle = 0;
+    for (int i = 0; i < 5; i++) for (int k = 0; k < 3; k++) enter[i][k] = -1;
+    uint8_t prev = d->dstate;
+    for (int i = 0; i < 120 * 60 && cycle < 2; i++) {
+        st_feed(near_s);
+        sim_step(DT);
+        t += DT;
+        if (d->dstate != prev) {
+            enter[d->dstate][cycle] = t;
+            if (d->dstate == D_REFUEL) {
+                /* "pause" mid-refuel for 20 drawn frames */
+                if (cycle == 0) {
+                    float before = d->dtimer;
+                    for (int k = 0; k < 20; k++) { draw_world(); draw_hud(); }
+                    CHECK(d->dtimer == before, "refuel timer moved while paused");
+                }
+            }
+            if (d->dstate == D_PAD && prev == D_REFUEL) { cycle++; if (cycle == 1) d->lvl = 3; }
+            prev = d->dstate;
+        }
+    }
+    for (int c = 0; c < 2; c++) {
+        float patrol = enter[D_RETURN][c] - enter[D_PATROL][c];
+        float want_p = c == 0 ? DRONE_FLIGHT : DRONE_FLIGHT_L2;
+        CHECK(fabsf(patrol - want_p) < 0.05f, "cycle %d flight %.2f s, want %.1f", c + 1, patrol, want_p);
+        printf("  drone cycle %d (L%d): launch %.2f  patrol %.2f s  return %.2f  refuel at %.2f\n", c + 1, c == 0 ? 1 : 3,
+               enter[D_LAUNCH][c], patrol, enter[D_RETURN][c], enter[D_REFUEL][c]);
+    }
+    /* refuel durations (the PAD entry is stored before the cycle counter moves on) */
+    float r1 = enter[D_PAD][0] - enter[D_REFUEL][0];
+    float r2 = enter[D_PAD][1] - enter[D_REFUEL][1];
+    CHECK(fabsf(r1 - DRONE_REFUEL) < 0.05f, "L1 refuel %.2f s, want %.1f", r1, DRONE_REFUEL);
+    CHECK(fabsf(r2 - DRONE_REFUEL_L3) < 0.05f, "L3 refuel %.2f s, want %.1f", r2, DRONE_REFUEL_L3);
+    CHECK(credits > c0, "drone killed nothing");
+    printf("TEST drone %s (refuel %.2f s / %.2f s, credits +%d)\n", st_fail == f0 ? "PASS" : "FAIL", r1, r2, credits - c0);
+}
+
+static void st_tank(void)
+{
+    int f0 = st_fail;
+    start_level(15);                                   /* L16: frost yeti */
+    CHECK(level_kind(15) == LK_SEMI && level_semi(15) == E_YETI, "L16 should be a yeti level");
+    lives = 1000;
+    spawn_enemy(E_YETI, exit_s() * 0.45f);
+    enemy_t *y = NULL;
+    for (int i = 0; i < MAX_EN; i++) if (en[i].alive && en[i].type == E_YETI) y = &en[i];
+    CHECK(y != NULL, "no yeti");
+    if (!y) return;
+    float hp0 = y->hp;
+    spawn_tank();
+    tank_t *k = &tanks[0];
+    float t = 0, last_hit = -10, min_gap = 99, khp = k->hp;
+    int hits = 0;
+    for (int i = 0; i < 60 * 60 && k->alive && y->alive; i++) {
+        sim_step(DT);
+        t += DT;
+        if (k->hp < khp) { hits++; if (t - last_hit < min_gap) min_gap = t - last_hit; last_hit = t; khp = k->hp; }
+    }
+    float chunk = (hp0 - (y->alive ? y->hp : 0)) / hp0;
+    CHECK(hits >= 2, "tank hit the yeti %d times", hits);
+    CHECK(min_gap >= TANK_HIT_CD - DT * 1.5f, "double hit: gap %.3f s", min_gap);
+    CHECK(chunk > 0.2f, "tank only took %.0f%% off the yeti", chunk * 100);
+    CHECK(!k->alive, "tank survived a semi-boss");
+    printf("TEST tank-vs-semi %s (%d hits, min gap %.2f s, yeti -%.0f%%)\n", st_fail == f0 ? "PASS" : "FAIL", hits, min_gap, chunk * 100);
+
+    /* tank vs a goblin pack */
+    f0 = st_fail;
+    start_level(15);
+    lives = 1000;
+    for (int i = 0; i < 10; i++) spawn_enemy(E_GOBLIN, exit_s() * 0.5f - i * 6);
+    spawn_tank();
+    int kills = 0;
+    for (int i = 0; i < 30 * 60 && tanks[0].alive; i++) {
+        int before = 0, after = 0;
+        for (int j = 0; j < MAX_EN; j++) before += en[j].alive;
+        sim_step(DT);
+        for (int j = 0; j < MAX_EN; j++) after += en[j].alive;
+        if (after < before) kills += before - after;
+    }
+    CHECK(kills >= 4, "tank crushed only %d goblins", kills);
+    printf("TEST tank-vs-pack %s (%d crushed)\n", st_fail == f0 ? "PASS" : "FAIL", kills);
+
+    /* base leaks: normal -1, semi -5, boss -10 */
+    f0 = st_fail;
+    start_level(15);
+    int l0 = lives;
+    spawn_enemy(E_GOBLIN, path_len - 0.1f);
+    sim_step(DT);
+    CHECK(lives == l0 - 1, "goblin leak %d", l0 - lives);
+    spawn_enemy(E_YETI, path_len - 0.1f);
+    sim_step(DT);
+    CHECK(lives == l0 - 6, "yeti leak %d", l0 - 1 - lives);
+    spawn_enemy(E_OGRE, path_len - 0.1f);
+    sim_step(DT);
+    CHECK(lives == l0 - 16, "boss leak %d", l0 - 6 - lives);
+    printf("TEST leak-scoring %s\n", st_fail == f0 ? "PASS" : "FAIL");
+}
+
+static void st_semis(void)
+{
+    int f0 = st_fail;
+    /* magma golem resists fire by 30% */
+    start_level(47);
+    spawn_enemy(E_MAGMA, 50);
+    spawn_enemy(E_TREANT, 50);
+    enemy_t *m = NULL, *tr = NULL;
+    for (int i = 0; i < MAX_EN; i++) { if (en[i].alive && en[i].type == E_MAGMA) m = &en[i]; if (en[i].alive && en[i].type == E_TREANT) tr = &en[i]; }
+    if (m && tr) {
+        float a = m->hp;
+        damage_ex(m, 100, true, true);
+        float fire = a - m->hp;
+        a = m->hp;
+        damage_ex(m, 100, true, false);
+        CHECK(fabsf(fire / (a - m->hp) - 0.7f) < 0.01f, "magma fire ratio %.2f", fire / (a - m->hp));
+        /* treant regrows unless burned */
+        damage(tr, tr->maxhp * 0.3f, true);
+        float h1 = tr->hp;
+        tr->fire_t = 99;
+        for (int i = 0; i < 60; i++) sim_step(DT);
+        CHECK(tr->hp > h1, "treant did not regenerate");
+        float h2 = tr->hp;
+        damage_ex(tr, 1, true, true);
+        for (int i = 0; i < 60; i++) sim_step(DT);
+        CHECK(tr->hp <= h2, "treant regenerated while burning");
+    } else CHECK(false, "spawn failed");
+    /* yeti aura slows turrets */
+    start_level(15);
+    st_build(0, T_GUN, 1);
+    spawn_enemy(E_YETI, 0);
+    enemy_t *y = NULL;
+    for (int i = 0; i < MAX_EN; i++) if (en[i].alive && en[i].type == E_YETI) y = &en[i];
+    if (y) { y->x = tw[0].x; y->y = tw[0].y; yeti_pulse(y); CHECK(tw[0].slow_t > 0, "yeti pulse missed the turret"); }
+    /* harpy flies: saw and bomb cannot target it */
+    start_level(50);
+    st_build(0, T_SAW, 1);
+    spawn_enemy(E_HARPY, 0);
+    tower_t probe = { .type = T_BOMB, .x = 0, .y = 0 };
+    for (int i = 0; i < MAX_EN; i++) if (en[i].alive && en[i].type == E_HARPY) { probe.x = en[i].x; probe.y = en[i].y; }
+    CHECK(find_target(&probe, 500) < 0, "bomb can target the harpy");
+    printf("TEST semi-bosses %s\n", st_fail == f0 ? "PASS" : "FAIL");
+}
+
+/* simple bot: build on every spot (cycling turret types), then upgrade; waves start at once */
+static void st_bot(void)
+{
+    int need = -1;
+    for (int s = 0; s < nspots; s++) if (spot_tower[s] < 0) { need = s; break; }
+    if (need >= 0) {
+        int type = (need * 3 + level) % T_COUNT;
+        if (credits >= TDEF[type].cost) st_build(need, type, 1), credits -= TDEF[type].cost;
+        return;
+    }
+    for (int lv = 1; lv < 3; lv++)
+        for (int i = 0; i < MAX_TW; i++)
+            if (tw[i].used && tw[i].lvl == lv && credits >= upgrade_cost(tw[i].type, lv)) {
+                credits -= upgrade_cost(tw[i].type, lv);
+                tw[i].lvl++;
+                return;
+            }
+}
+
+static void st_soak(void)
+{
+    int f0 = st_fail, wins = 0;
+    for (int t = 0; t < T_COUNT; t++) sv.tw_unlocked[t] = 1;
+    sv.perk[0] = sv.perk[1] = sv.perk[2] = 0;
+    uint32_t worst_frame = 0;
+    for (int l = 0; l < NLEVELS; l++) {
+        sv.difficulty = l == NLEVELS - 1 ? 2 : 0;
+        start_level(l);
+        int result = 0, max_alive = 0;
+        uint32_t t0 = plat_ms();
+        float t = 0;
+        for (int i = 0; i < 1500 * 60 && result == 0; i++) {
+            if (i % 30 == 0) st_bot();
+            if (!wave_active && wave < nwaves) begin_next_wave(wave_timer > 0);
+            if (tank_cool <= 0) for (int j = 0; j < MAX_EN; j++) if (en[j].alive && en[j].s > path_len * 0.85f) { deploy_tank_manual(); break; }
+            result = sim_step(DT);
+            t += DT;
+            if (i % 60 == 0) {
+                int alive = 0;
+                for (int j = 0; j < MAX_EN; j++) if (en[j].alive) {
+                    alive++;
+                    CHECK(isfinite(en[j].hp) && isfinite(en[j].x) && isfinite(en[j].y), "L%d NaN enemy", l + 1);
+                }
+                if (alive > max_alive) max_alive = alive;
+                CHECK(credits >= 0, "L%d negative credits", l + 1);
+            }
+            if (i % 120 == 0) {          /* draw a frame now and then: exercises the renderer, shows progress */
+                uint32_t f = plat_ms();
+                draw_world();
+                draw_hud();
+                plat_present();
+                uint32_t ms = plat_ms() - f;
+                if (ms > worst_frame) worst_frame = ms;
+            }
+        }
+        wins += result > 0;
+        printf("  L%-2d %-18s %s %s wave %2d/%2d lives %2d/%2d t %4.0fs peak %2d enemies (%lu ms)\n", l + 1, level_name,
+               TIERS[sv.difficulty].name, result > 0 ? "WIN " : result < 0 ? "LOSS" : "TIME", wave, nwaves, lives, max_lives,
+               t, max_alive, (unsigned long)(plat_ms() - t0));
+    }
+    printf("TEST soak %s (bot won %d/%d, worst draw+present %lu ms)\n", st_fail == f0 ? "PASS" : "FAIL", wins, NLEVELS,
+           (unsigned long)worst_frame);
+}
+
+void td_selftest(bool full)
+{
+    save_t keep = sv;                 /* the real save is restored afterwards and never written */
+    if (!bg) bg = malloc(SCR_W * SCR_H * 2);
+    if (!bg) { printf("SELFTEST no memory\n"); return; }
+    td_mute = true;
+    st_fail = 0;
+    printf("SELFTEST BEGIN\n");
+    st_save();
+    sv = keep; sv.difficulty = 0; sv.perk[0] = 0;
+    st_levels();
+    st_overcharge();
+    sv.perk[0] = 0;
+    st_drone();
+    st_tank();
+    st_semis();
+    if (full) st_soak();
+    printf("SELFTEST DONE fails=%d\n", st_fail);
+    sv = keep;
+    td_mute = false;
 }

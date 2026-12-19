@@ -119,7 +119,9 @@ uint32_t plat_ms(void)
 /* ---------------- Debug console (USB serial) ----------------
  *   S        -> dump the last shown 400x240 frame as hex (for screenshots)
  *   T x y    -> inject a tap at (x, y) in 400x240 coordinates
- *   H x y ms -> hold a touch for ms milliseconds */
+ *   H x y ms -> hold a touch for ms milliseconds
+ *   X / XF   -> run the tower-defense self-test from the desktop (XF adds the 62-level soak) */
+volatile int g_selftest_req;
 static volatile int s_inj_x, s_inj_y;
 static volatile int64_t s_inj_until;
 
@@ -156,6 +158,9 @@ static void debug_task(void *arg)
                 printf("%s\n", hex);
             }
             printf("FRAME_END\n");
+        } else if (line[0] == 'X') {
+            g_selftest_req = line[1] == 'F' ? 2 : 1;
+            printf("OK selftest queued (%s)\n", line[1] == 'F' ? "full" : "quick");
         } else if (line[0] == 'T' || line[0] == 'H') {
             int x = 0, y = 0, ms = 80;
             sscanf(line + 1, "%d %d %d", &x, &y, &ms);
