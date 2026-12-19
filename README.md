@@ -4,9 +4,13 @@ A touch-screen arcade for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. It run
 
 ![Desktop](docs/desktop.png)
 
-| Brawlers '87 | Tic-Tac-Toe |
+| Iron Bastion: a wave (800×480) | Iron Bastion: upgraded towers |
 |---|---|
-| ![Brawlers](docs/brawlers.png) | ![Tic-Tac-Toe](docs/tictactoe.png) |
+| ![Tower wave](docs/tower_wave.png) | ![Tower upgrades](docs/tower_upgrades.png) |
+| **Iron Bastion: world map** | **Brawlers '87** |
+| ![Tower map](docs/tower_map.png) | ![Brawlers](docs/brawlers.png) |
+| **Tic-Tac-Toe** | |
+| ![Tic-Tac-Toe](docs/tictactoe.png) | |
 
 *These screenshots are real frames captured from the board over USB serial (see [Debug console](#debug-console)).*
 
@@ -98,6 +102,8 @@ Built with zero warnings and flashed to the board; the on-board self-test passes
 - All new numbers are `#define`s in `main/td_data.h`.
 
 #### Polish update
+
+![Upgraded towers: level 2 blue pennants, level 3 gold trim and red banner](docs/tower_upgrades.png)
 - **Sound:** the tower game made sound all along, but most effects (explosions, cannon, tank, bombs) were 30–150 Hz, below what the board's small speaker can play. They are now lifted into the audible range and 40% louder; the whole mixer is about twice as loud with a soft clipper; Settings has a **TEST** button.
 - **Waves:** 4–8 per level (random), down from 6–12.
 - **Upgrade levels are visible:** level 2 towers get steel bands, an armoured collar and a blue pennant; level 3 get gold trim, a red banner and glowing gems. Weapons change too: longer and extra barrels, a bigger laser crystal, extra fuel tanks, a wider mortar, a third rocket pod.
