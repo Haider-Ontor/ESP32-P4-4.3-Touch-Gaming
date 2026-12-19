@@ -137,3 +137,7 @@ main/
 tools/          screenshot capture scripts
 docs/           screenshots
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
