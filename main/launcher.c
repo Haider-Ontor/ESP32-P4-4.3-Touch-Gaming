@@ -9,6 +9,7 @@ void td_run(void);   /* td.c - returns when the player goes back to the desktop 
 void td_selftest(bool full);   /* td.c - serial "X" / "XF" self-test */
 void ttt_run(void);  /* ttt.c */
 void fighter_run(void); /* fighter.c */
+void cricket_run(void); /* cricket.c */
 
 #define ICON 64
 
@@ -96,6 +97,21 @@ static void icon_td(int x, int y, uint32_t t)
     rect(gx - 5, gy - 12, 7, 2, RGB(40, 220, 60));
 }
 
+static void icon_cricket(int x, int y, uint32_t t)
+{
+    icon_frame(x, y, RGB(70, 160, 60), RGB(30, 100, 40));
+    ellipse(x + 32, y + 36, 26, 20, RGB(90, 180, 70));
+    ellipse(x + 32, y + 36, 24, 18, RGB(70, 150, 55));
+    rect(x + 29, y + 22, 6, 28, RGB(220, 200, 140));                /* pitch */
+    for (int i = -1; i <= 1; i++) rect(x + 31 + i * 2, y + 18, 1, 6, WHITE);   /* stumps */
+    /* bat */
+    thick_line(x + 14, y + 52, x + 26, y + 30, 5, RGB(230, 200, 130));
+    thick_line(x + 26, y + 30, x + 30, y + 23, 2, RGB(40, 40, 40));
+    /* ball arcing */
+    float k = (t % 1200) / 1200.0f;
+    disc(x + 40 + (int)(k * 14), y + 30 - (int)(sinf(k * 3.14159f) * 18), 3, RGB(210, 30, 30));
+}
+
 static void icon_settings(int x, int y, uint32_t t)
 {
     icon_frame(x, y, RGB(110, 115, 130), RGB(60, 62, 75));
@@ -149,7 +165,7 @@ typedef struct {
     int id;
 } app_t;
 
-enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS };
+enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET };
 
 static void status_bar(void)
 {
@@ -221,9 +237,10 @@ static void settings_screen(void)
 void app_run(void)
 {
     build_wallpaper();
-    app_t apps[4];
+    app_t apps[5];
     int n = 0;
     apps[n++] = (app_t){ "TOWER", icon_td, APP_TD };
+    apps[n++] = (app_t){ "CRICKET", icon_cricket, APP_CRICKET };
     apps[n++] = (app_t){ "BRAWLERS", icon_fight, APP_FIGHT };
     apps[n++] = (app_t){ "TIC TAC TOE", icon_ttt, APP_TTT };
     apps[n++] = (app_t){ "SETTINGS", icon_settings, APP_SETTINGS };
@@ -237,7 +254,7 @@ void app_run(void)
         status_bar();
         text_shadow(20, 26, "GAMES", 2, WHITE);
 
-        int gap = 96, x0 = 40;
+        int gap = 76, x0 = 16;
         for (int i = 0; i < n; i++) {
             int x = x0 + i * gap, y = 52;
             apps[i].draw(x, y, t);
@@ -259,6 +276,9 @@ void app_run(void)
                 break;
             case APP_TD:
                 td_run();
+                break;
+            case APP_CRICKET:
+                cricket_run();
                 break;
             case APP_SETTINGS:
                 settings_screen();

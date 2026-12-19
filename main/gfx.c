@@ -437,6 +437,8 @@ void input_update(void)
 
 bool touch_down(void) { return s_t.n > 0; }
 
+void input_touches(touch_state_t *now) { *now = s_t; }
+
 bool touch_pos(int *x, int *y)
 {
     if (!s_t.n) return false;

@@ -54,3 +54,4 @@ bool tap(int *x, int *y);              /* finger just released after a short pre
 bool tap_in(int x, int y, int w, int h);
 bool press_in(int x, int y, int w, int h);   /* new press started inside */
 bool drag(int *dx, int *dy);           /* movement since last frame while held */
+void input_touches(touch_state_t *now); /* all fingers, as of the last input_update */
