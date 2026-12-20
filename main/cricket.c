@@ -413,7 +413,8 @@ static void launch_delivery(void)
     case BW_FAST: lo = 128; hi = 150; break;
     case BW_FASTMED: lo = 118; hi = 138; break;
     case BW_NONE: lo = 100; hi = 120; break;
-    default: lo = 76; hi = 96; break;
+    case BW_LEG: case BW_LWRIST: lo = 72; hi = 92; break;     /* wrist spin: slower, loopier */
+    default: lo = 80; hi = 98; break;                         /* finger spin: flatter, quicker */
     }
     float pg = clampf(dv.pace / 0.92f, 0, 1);
     dv.kmh = (lo + (hi - lo) * pg) * (0.95f + 0.05f * ab);
@@ -445,11 +446,15 @@ static void launch_delivery(void)
         float k = 1.3f - 0.6f * pg;                        /* fired in quicker: less turn and drift */
         dv.turn *= k; dv.drift *= k;
         dv.dip += 1.6f * (1.2f - pg);                      /* over-spin: a loopier, dipping flight */
+        if (bp->bowl == BW_LEG || bp->bowl == BW_LWRIST) { dv.turn *= 1.2f; dv.drift *= 1.25f; dv.dip += 0.8f; dv.e += 0.03f; }   /* more revs: more turn, drift, dip and bounce */
+        else { dv.turn *= 0.85f; dv.dip *= 0.8f; }
     }
     /* swing bowlers get more from a fuller, slower ball; the slinger's low arm skids on */
     if (!is_spinner(bp->bowl) && (dv.type == DT_IN || dv.type == DT_OUT)) dv.swing *= 0.85f + 0.3f * clampf(1 - dv.ty / 9, 0, 1);
     /* accuracy: worse for weak bowlers, rarely-bowled variations and flat-out pace */
     float err = (1.05f - ab * sk) * 0.28f + fmaxf(0, dv.pace - 0.75f) * 0.6f;
+    if (bp->bowl == BW_LEG || bp->bowl == BW_LWRIST) err *= 1.15f;          /* wrist spin: harder to control */
+    else if (bp->bowl == BW_OFF || bp->bowl == BW_SLA) err *= 0.85f;
     if (preview_mode) err = 0;
     dv.px = dv.tx + gauss() * err * 0.7f;
     dv.py = clampf(dv.ty + gauss() * err * 1.5f, 0.3f, 15.0f);
@@ -560,7 +565,6 @@ static const pose_t P_BOUND   = PZ(0, -0.6f, 1.25f, -0.05f, 0.9f, 0, -0.10f, -0.
 static const pose_t P_BACKFOOT = PZ(0, 0.0f, 0.95f, 0.00f, 1.1f, 0, -0.05f, 0.85f, 0.25f, 0.12f, 0.00f, 0.00f, -0.20f, 0.75f, 1.95f, 0.30f, -0.55f, 0.95f, 0, 0, 0);
 static const pose_t P_RELEASE = PZ(0, 0.35f, 0.97f, 0.25f, 0.0f, 0, -0.05f, 0.95f, 0.00f, 0.12f, -0.10f, 0.10f, -0.42f, 0.25f, 0.95f, 0.18f, 0.55f, 2.25f, 0, 0, 0);
 static const pose_t P_FOLLOWB = PZ(0, 0.95f, 0.85f, 0.95f, -0.7f, 0, -0.05f, 0.95f, 0.00f, 0.10f, 1.35f, 0.25f, -0.45f, 0.55f, 0.75f, -0.35f, 1.25f, 0.65f, 0, 0, 0);
-static const pose_t P_WALKOFF = PZ(0, 2.0f, 0.95f, 0.35f, -0.3f, 0, -0.10f, 2.00f, 0.00f, 0.12f, 2.30f, 0.10f, -0.25f, 2.00f, 0.85f, 0.25f, 2.10f, 0.85f, 0, 0, 0);
 
 /* fielding, keeping, umpiring */
 static const pose_t P_READY   = PZ(0, 0, 0.78f, 0.55f, 0, 0, -0.25f, 0.05f, 0, 0.25f, 0.05f, 0, -0.18f, 0.32f, 0.62f, 0.18f, 0.32f, 0.62f, 0, 0, 0);
@@ -1044,9 +1048,19 @@ static float fspeed;
 
 enum { PH_AIM, PH_METER, PH_RUNUP, PH_FLIGHT, PH_FOLLOW, PH_FIELD, PH_DEAD };
 #define ACT_T 0.45f              /* bound -> release */
-static float runup_T(void) { return is_spinner(bowler_pl()->bowl) ? 0.75f : 1.25f; }
+static float runup_T(void)              /* pace: long run; finger spin: a few steps; wrist spin: fewest */
+{
+    int b = bowler_pl()->bowl;
+    return b == BW_LEG || b == BW_LWRIST ? 0.62f : b == BW_OFF || b == BW_SLA ? 0.8f : b == BW_NONE ? 0.95f : 1.3f;
+}
 static float shot_clock;         /* seconds since the swing started */
 static float bat_dx;             /* the batsman's shuffle across the crease (screen x, metres) */
+/* footwork: the batsman reads the length and commits forward or back; he can also come down the
+ * pitch. bat_fy is how far he is towards the bowler (metres), which moves where bat meets ball. */
+enum { FT_NONE, FT_FRONT, FT_BACK, FT_CHARGE };
+static int foot;
+static const char *foot_txt;
+static float bat_fy, foot_tgt;
 static int shot_kind;            /* SH_* chosen for the animation */
 static int card_kind, card_slot; /* new batsman / new bowler card */
 static float card_t;
@@ -1289,7 +1303,14 @@ static void sfx_bat(float q) { snd_play(900 + q * 500, 500, 70, 0.5f, 0.8f); snd
 static void sfx_crowd(float k) { snd_play(700, 500, (int)(600 * k + 200), 1.0f, 0.35f * k + 0.15f); snd_play(500, 900, (int)(400 * k + 200), 0.8f, 0.25f * k); }
 static void sfx_wicket(void) { snd_play(1500, 300, 120, 0.9f, 0.8f); sfx_crowd(1.0f); }
 
-static void set_banner(const char *s, uint16_t c) { snprintf(banner, sizeof banner, "%s", s); banner_col = c; banner_t = 0; }
+static void set_banner(const char *s, uint16_t c)
+{
+    int n = 0;                                  /* broadcast captions: no exclamation marks */
+    for (; *s && n < (int)sizeof banner - 1; s++) if (*s != '!') banner[n++] = *s;
+    while (n > 0 && banner[n - 1] == ' ') n--;
+    banner[n] = 0;
+    banner_col = c; banner_t = 0;
+}
 
 /* -------- scoring -------- */
 static void add_bat_runs(int r)
@@ -1332,7 +1353,7 @@ static void start_ball(void)
     ph = PH_AIM; ph_t = 0; rel_t = 0;
     shot_on = contacted = missed = false;
     shot_clock = 0; shot_kind = SH_DEF_F;
-    bat_dx = 0;
+    bat_dx = 0; bat_fy = foot_tgt = 0; foot = FT_NONE; foot_txt = NULL;
     timing_txt = NULL; timing_show = 0;
     ball_runs = 0; ball_wide = ball_noball = ball_out = ball_four = ball_six = false; ball_legal = true;
     banner[0] = 0;
@@ -1412,8 +1433,25 @@ static void ai_choose_delivery(void)
     ball = sb;
 }
 
-/* AI batsman: read the delivery and plan a shot */
-static void ai_plan_shot(void)
+/* the batsman reads the length off the bowler's hand and commits: forward to the full ones, back and
+ * across to the short ones. A weaker batsman misreads more, and flight, dip and changes of pace fool
+ * him; a misread leaves him on the wrong foot. */
+static void commit_foot(void)
+{
+    if (foot != FT_NONE) return;
+    float ab = striker_pl()->bat_ab / 100.0f;
+    bool spin = is_spinner(bowler_pl()->bowl);
+    float mis = (1.15f - ab) * (spin ? 1.3f : 0.8f);
+    if (dv.type == DT_TOPSPIN || dv.type == DT_FLIPPER || dv.type == DT_SLOWER || dv.type == DT_ARMBALL) mis += 0.7f;
+    float seen = ball_len() + gauss() * mis;
+    if (seen < 6.0f) { foot = FT_FRONT; foot_tgt = seen < 3.5f ? 0.55f : 0.4f; }
+    else { foot = FT_BACK; foot_tgt = -0.28f; }
+}
+static void charge_out(void) { if (foot == FT_NONE || foot == FT_FRONT) { foot = FT_CHARGE; foot_tgt = 1.6f; } }
+/* where it pitched, measured from where the batsman's feet now are */
+static float eff_len(void) { return ball_len() - bat_fy; }
+
+/* AI batsman: read the delivery and plan a shot */static void ai_plan_shot(void)
 {
     const cr_player_t *p = striker_pl();
     innings_t *I = &inn[ci];
@@ -1426,6 +1464,10 @@ static void ai_plan_shot(void)
     float len = ball_len() + gauss() * (1.1f - ab) * 0.8f;
     float off = bx * offsign;
     ai_shot_type = 1;
+    bool spin0 = is_spinner(bowler_pl()->bowl);
+    if (spin0 && aggr > 0.45f && len > 3 && len < 7.5f && frand() < 0.18f + aggr * 0.15f) charge_out();   /* down the pitch to the spinner */
+    else commit_foot();
+    len -= foot_tgt;
     float ang;                                             /* degrees, in "right-hander" terms; 90 = straight */
     bool spin = is_spinner(bowler_pl()->bowl);
     if (len > 10.0f) ang = off > 0.3f ? 185 : -15;         /* bouncer: upper cut or hook */
@@ -1457,7 +1499,7 @@ static void ai_plan_shot(void)
     float sigma = (m_diff == DIFF_EASY ? 0.13f : m_diff == DIFF_MED ? 0.095f : 0.07f) * (1.35f - ab);
     if (dv.type == DT_DOOSRA || dv.type == DT_GOOGLY) sigma *= 1.3f;
     /* change of pace: the batsman expects the stock ball unless he reads it */
-    float t_exp = t_arr;
+    float t_exp = t_arr - foot_tgt / fmaxf(dv.kmh / 3.6f * 0.92f, 5);     /* he meets it where his feet will be */
     float read = clampf(ab * 0.8f + (m_diff == DIFF_EASY ? 0.2f : m_diff == DIFF_HARD ? -0.1f : 0), 0, 1);
     if (dv.stock > 1 && frand() > read) t_exp = t_arr * dv.kmh / dv.stock;
     ai_shot_at = t_exp - SWING_T + gauss() * sigma;
@@ -1467,9 +1509,9 @@ static void ai_plan_shot(void)
 static int classify_shot(float ang, int type)
 {
     float offc = cosf(ang) * offsign, fwd = sinf(ang);
-    float len = ball_len();
+    float len = eff_len();
     bool shortb = len > 7.5f, spin = is_spinner(bowler_pl()->bowl);
-    if (type == 0) return len < 6.0f ? SH_DEF_F : SH_DEF_B;
+    if (type == 0) return foot == FT_BACK || (foot == FT_NONE && len >= 6.0f) ? SH_DEF_B : SH_DEF_F;
     if (fwd > 0.75f) return SH_DRIVE;
     if (offc > 0) {
         if (fwd < -0.35f) return SH_LATECUT;
@@ -1535,7 +1577,13 @@ static void resolve_contact(float jx, float jy, int type)
     float legdir = -offsign, sgn = diff < 0 ? 1 : -1, rotr = rot * PI / 180 * sgn;
     ang += legdir > 0 ? -rotr : rotr;
     float off = (ball.x - bat_dx) * offsign;
-    float suit = suitability(shot_kind, type, ball_len(), off, ball.z);
+    float suit = suitability(shot_kind, type, eff_len(), off, ball.z);
+    /* caught on the wrong foot: cramped by a short one when forward, late on a full one when back */
+    float el = eff_len();
+    bool wrongfoot = (foot == FT_FRONT && el > 7.8f) || (foot == FT_BACK && el < 4.2f);
+    if (wrongfoot) { suit *= 0.6f; }
+    foot_txt = wrongfoot ? "WRONG FOOT" : foot == FT_CHARGE ? "DOWN THE PITCH" : foot == FT_BACK ? "BACK FOOT" : "FRONT FOOT";
+    if (foot == FT_CHARGE && el < 0.6f) suit *= 0.7f;              /* reached it on the full: fine, but no time to adjust */
     power *= 0.5f + 0.5f * suit;
     float edge_p = power < 0.45f ? 0.3f : power < 0.75f ? 0.1f : 0.02f;
     edge_p += (1 - suit) * 0.3f;
@@ -1863,7 +1911,8 @@ static bool lbw_pitched_ok(void)
 static void flight_update(float dt)
 {
     rel_t += dt;
-    bool prev_contact_side = ball.y > CONTACT_Y, was_bounced = ball.bounced;
+    float cy = CONTACT_Y + bat_fy;
+    bool prev_contact_side = ball.y > cy, was_bounced = ball.bounced;
     for (int i = 0; i < 4; i++) {
         if (contacted) hit_step(&ball, dt / 4, NULL);
         else deliv_step(&ball, dt / 4);
@@ -1877,7 +1926,7 @@ static void flight_update(float dt)
     if (!user_batting() && !shot_on && ai_shot_at > -50 && rel_t >= ai_shot_at) {
         shot_on = true; shot_t = rel_t; shot_type = ai_shot_type; shot_jx = ai_jx; shot_jy = ai_jy;
     }
-    if (!contacted && !missed && prev_contact_side && ball.y <= CONTACT_Y) {
+    if (!contacted && !missed && prev_contact_side && ball.y <= cy) {
         if (shot_on) resolve_contact(shot_jx, shot_jy, shot_type);
         else missed = true;
         if (contacted) { hit_ang = atan2f(ball.vy, ball.vx * offsign); ph = PH_FOLLOW; ph_t = 0; return; }
@@ -1885,7 +1934,7 @@ static void flight_update(float dt)
     if (!contacted) {
         innings_t *I = &inn[ci];
         /* pads */
-        if (ball.y < 0.35f && ball.y > 0.1f && fabsf(ball.x - bat_dx) < 0.28f && ball.z < 0.85f && stumps_t < 0 && !ball_out && ball.vy < 0) {
+        if (bat_fy < 0.6f && ball.y < 0.35f && ball.y > 0.1f && fabsf(ball.x - bat_dx) < 0.28f && ball.z < 0.85f && stumps_t < 0 && !ball_out && ball.vy < 0) {
             /* would it have hit the stumps? */
             ball_t b = ball;
             trk_pn = 0;
@@ -1933,6 +1982,19 @@ static void flight_update(float dt)
             } else set_banner("FREE HIT - NOT OUT", WHITE);
             finish_ball();
             return;
+        }
+        /* came down the pitch and missed: the keeper whips the bails off */
+        if (ball.y < -0.6f && foot == FT_CHARGE && stumps_t < 0 && !no_dismiss()) {
+            bool up = is_spinner(bowler_pl()->bowl);
+            if (frand() < (up ? 0.85f : 0.35f)) {
+                I->bb[I->striker]++;
+                stumps_t = 0;
+                dismiss(I->striker, "STUMPED", true);
+                set_banner("STUMPED", RGB(255, 80, 60));
+                next_batsman(I->striker);
+                finish_ball();
+                return;
+            }
         }
         /* past the batsman: wide or dot */
         if (ball.y < -1.0f) {
@@ -2026,23 +2088,61 @@ static void pose_shift(pose_t *p, float db, float dc)
     for (int i = 0; i < 5; i++) { v[i]->b += db; v[i]->c += dc; }
     p->lf.c = fmaxf(p->lf.c, 0); p->rf.c = fmaxf(p->rf.c, 0);
 }
+/* bowling actions, by style (all written for a right-arm bowler; left-armers are mirrored):
+ *  PACE    long accelerating run, high leap, side-on coil, high windmill arm, runs on and veers off the pitch
+ *  SLING   as pace but chest-on with a low round arm
+ *  MEDIUM  part-timer: shorter, flatter run, small leap
+ *  FINGER  off-spin / left-arm orthodox: a few angled walking-jog steps, small hop, very side-on, tall
+ *          high arm, pivots over the front leg and stops after a couple of steps
+ *  WRIST   leg-spin / left-arm wrist: short bouncy approach, chest open (front-on), arm a little round,
+ *          a big wrist flick that drags the arm hard across the body, falls away and spins round */
+enum { AC_PACE, AC_SLING, AC_MEDIUM, AC_FINGER, AC_WRIST };
+static int action_style(const cr_player_t *p)
+{
+    if (p->bowl == BW_OFF || p->bowl == BW_SLA) return AC_FINGER;
+    if (p->bowl == BW_LEG || p->bowl == BW_LWRIST) return AC_WRIST;
+    if (p->bowl == BW_NONE) return AC_MEDIUM;
+    float ra, rc;
+    bowler_arm(p, &ra, &rc);
+    return ra > 0.4f ? AC_SLING : AC_PACE;
+}
+static float bowl_wx;            /* sideways world offset of the bowler this frame: run-up angle and run-off */
 static void bowler_pose(pose_t *p, float *oy)
 {
+    const cr_player_t *bpl = bowler_pl();
+    int ac = action_style(bpl);
     float Tr = runup_T(), tau = bowl_tau();
-    bool spin = is_spinner(bowler_pl()->bowl);
-    float y0 = spin ? 26.0f : 33.0f, yb = 19.85f, cad = spin ? 11.0f : 14.0f;
-    if (tau < 0) { pose_run(p, 0, 0, false); *oy = y0; return; }
+    static const float Y0[5] = { 33.0f, 32.0f, 29.0f, 25.0f, 24.0f };       /* where the run-up starts */
+    static const float CAD[5] = { 14.0f, 13.5f, 12.0f, 9.0f, 10.5f };       /* stride rate */
+    static const float SPD[5] = { 1.0f, 0.95f, 0.75f, 0.42f, 0.55f };       /* running effort */
+    static const float ANG[5] = { 0.45f, 0.55f, 0.35f, 1.30f, 0.80f };      /* run-up angle: metres wide at the start */
+    static const float LEAP[5] = { 0.30f, 0.26f, 0.16f, 0.09f, 0.13f };     /* height of the bound */
+    static const float TWO[5] = { 0.0f, -0.40f, -0.10f, 0.25f, -0.55f };    /* + more side-on, - more chest-on */
+    float y0 = Y0[ac], yb = 19.85f, cad = CAD[ac];
+    float out = bowler_body_x() < 0 ? -1.0f : 1.0f;      /* towards his side of the pitch, away from the stumps */
+    bowl_wx = 0;
+    if (tau < 0) { pose_run(p, 0, 0, false); *oy = y0; bowl_wx = out * ANG[ac]; return; }
     if (tau < Tr) {
         float k = tau / Tr;
-        *oy = y0 + (yb + 0.6f - y0) * (0.35f * k + 0.65f * k * k);
-        pose_run(p, tau * cad, fminf(0.35f + tau * 1.4f, spin ? 0.7f : 1.0f), false);
+        float acc = ac == AC_FINGER || ac == AC_WRIST ? 0.75f : 0.35f;   /* spinners come in at an even pace */
+        float prog = acc * k + (1 - acc) * k * k;
+        *oy = y0 + (yb + 0.6f - y0) * prog;
+        bowl_wx = out * ANG[ac] * (1 - prog);
+        pose_run(p, tau * cad, fminf(0.35f + tau * 1.4f, SPD[ac]), false);
+        if (ac == AC_WRIST) pose_shift(p, 0, fabsf(sinf(tau * cad)) * 0.06f);           /* bouncy skip */
+        if (ac == AC_FINGER || ac == AC_WRIST) {                                         /* ball cupped at the chest */
+            p->rh = add(p->pel, l3(0.08f, 0.22f, 0.42f)); p->lh = add(p->pel, l3(-0.05f, 0.24f, 0.44f));
+        }
+        if (k > 0.8f) p->twist += TWO[ac] * (k - 0.8f) * 2.5f;
         return;
     }
     *oy = yb;
     /* this bowler's own release: the drawn hand is exactly where the ball leaves from */
     pose_t rel = P_RELEASE;
-    bowler_arm(bowler_pl(), &rel.rh.a, &rel.rh.c);
+    bowler_arm(bpl, &rel.rh.a, &rel.rh.c);
     if (rel.rh.a > 0.4f) { rel.side = -0.18f; rel.lh.c -= 0.2f; }          /* slinger leans away */
+    if (ac == AC_WRIST) { rel.twist = -0.35f; rel.side = -0.08f; rel.lh = l3(-0.30f, 0.35f, 1.25f); }   /* open chest */
+    if (ac == AC_FINGER) { rel.lean = 0.12f; rel.lh = l3(-0.30f, 0.40f, 1.05f); }                         /* tall */
     /* the bowling arm turns over like a windmill: an arc about the shoulder in the side-on plane
      * (degrees from straight up, forward positive), ending exactly at this bowler's release point */
     L3 Sr = add(rel.pel, l3(0.19f, 0, 0.50f));
@@ -2052,12 +2152,15 @@ static void bowler_pose(pose_t *p, float *oy)
     float th, rk, aa;
     if (k < 1) {
         pose_t r;
-        pose_run(&r, Tr * cad, spin ? 0.7f : 1.0f, false);
+        pose_run(&r, Tr * cad, SPD[ac], false);
         pose_shift(&r, -0.6f, 0);
         if (k < 0.35f) pose_lerp(p, &r, &P_BOUND, smooth(k / 0.35f));
         else if (k < 0.7f) pose_lerp(p, &P_BOUND, &P_BACKFOOT, smooth((k - 0.35f) / 0.35f));
         else pose_lerp(p, &P_BACKFOOT, &rel, (k - 0.7f) / 0.3f);
-        if (k > 0.1f && k < 0.6f) pose_shift(p, 0, sinf((k - 0.1f) / 0.5f * PI) * (spin ? 0.12f : 0.3f));
+        if (k > 0.1f && k < 0.6f) pose_shift(p, 0, sinf((k - 0.1f) / 0.5f * PI) * LEAP[ac]);
+        p->twist += TWO[ac] * (k < 0.7f ? 1 : (1 - k) / 0.3f);
+        if (ac == AC_FINGER && k > 0.2f && k < 0.8f) p->lh = l3(-0.22f, 0.55f, 2.10f);   /* front arm high, pointing */
+        if (ac == AC_WRIST && k > 0.3f) p->side += -0.10f * sinf(clampf((k - 0.3f) / 0.7f, 0, 1) * PI);
         if (k < 0.35f) { float t = smooth(k / 0.35f); th = 160 - 100 * t; rk = 1 - 0.45f * t; aa = 0.22f - 0.17f * t; }     /* gather at the chin */
         else if (k < 0.55f) { float t = smooth((k - 0.35f) / 0.2f); th = 60 + 130 * t; rk = 0.55f + 0.35f * t; aa = 0.05f + (rel.rh.a - 0.05f) * t; }
         else if (k < 0.75f) { float t = (k - 0.55f) / 0.2f; th = 190 + 65 * t; rk = 0.9f + 0.1f * t; aa = rel.rh.a; }   /* down and back */
@@ -2068,20 +2171,47 @@ static void bowler_pose(pose_t *p, float *oy)
         return;
     }
     float a = tau - Tr - ACT_T;
+    /* release -> follow-through: the arm comes down and across the body (a wrist spinner drags it furthest) */
+    float sweep = ac == AC_WRIST ? 175 : ac == AC_FINGER ? 140 : 150;
     if (a < 0.35f) {
         pose_lerp(p, &rel, &P_FOLLOWB, smooth(a / 0.35f));
+        if (ac == AC_WRIST) { p->twist -= 0.5f * smooth(a / 0.3f); p->side -= 0.12f * smooth(a / 0.3f); }
+        if (ac == AC_FINGER) p->twist -= 0.25f * smooth(a / 0.3f);                       /* pivot over the front leg */
         float t = smooth(a / 0.25f);
-        th = th_rel + 150 * t; rk = 1 - 0.15f * t; aa = rel.rh.a + (-0.25f - rel.rh.a) * t;   /* down and across the body */
+        th = th_rel + sweep * t; rk = 1 - 0.15f * t; aa = rel.rh.a + ((ac == AC_WRIST ? -0.40f : -0.25f) - rel.rh.a) * t;
         L3 S = add(p->pel, l3(0.19f, 0, 0.50f));
         float tr = th * PI / 180;
         L3 arc = l3(aa, S.b + sinf(tr) * R * rk, S.c + cosf(tr) * R * rk);
         float w = smooth((a - 0.22f) / 0.13f);
         p->rh = add(mul(arc, 1 - w), mul(p->rh, w));
+        return;
     }
-    else if (a < 1.2f) pose_lerp(p, &P_FOLLOWB, &P_WALKOFF, smooth((a - 0.35f) / 0.85f));
-    else *p = P_WALKOFF;
+    /* then the run-off: pace bowlers run on and veer off the pitch, spinners take a few steps and stop */
+    static const float V0[5] = { 5.5f, 5.2f, 3.8f, 1.8f, 2.6f };             /* speed after release, m/s */
+    static const float TS[5] = { 1.30f, 1.25f, 1.0f, 0.6f, 0.75f };          /* time to stop */
+    static const float VEER[5] = { 1.5f, 1.5f, 1.1f, 0.4f, 0.9f };
+    float u = a - 0.35f, T = TS[ac], v0 = V0[ac];
+    float uc = fminf(u, T);
+    float d = v0 * uc - 0.5f * (v0 / T) * uc * uc;                           /* decelerating to a stop */
+    *oy = yb - d;
+    bowl_wx = out * VEER[ac] * smooth(u / T);
+    pose_t run, fb = P_FOLLOWB;
+    fb.twist = ac == AC_WRIST ? -1.0f : ac == AC_FINGER ? -0.85f : fb.twist;
+    if (u < T) {
+        float sp = (1 - u / T) * fminf(SPD[ac], 0.8f);
+        pose_run(&run, u * CAD[ac] * 0.9f, sp, false);
+        pose_shift(&run, 0.95f, 0);
+        pose_lerp(p, &fb, &run, smooth(u / 0.18f));
+    } else {
+        pose_t st = P_STAND;
+        pose_shift(&st, 0.95f, 0);
+        pose_run(&run, T * CAD[ac] * 0.9f, 0, false);
+        pose_shift(&run, 0.95f, 0);
+        pose_lerp(p, &run, &st, smooth((u - T) / 0.4f));
+        if (ac == AC_FINGER || ac == AC_WRIST) { p->lh = add(p->pel, l3(-0.22f, 0.05f, 0.05f)); p->rh = add(p->pel, l3(0.22f, 0.05f, 0.05f)); }   /* hands on hips */
+    }
 }
-static void striker_pose(pose_t *p)
+static void striker_pose_base(pose_t *p)
 {
     float tau = bowl_tau(), Tr = runup_T();
     if (shot_on) {
@@ -2107,7 +2237,26 @@ static void striker_pose(pose_t *p)
         pose_lerp(p, &q, &P_LEAVE, smooth((rel_t - t_arr * 0.55f) / 0.25f));
     }
 }
-static void fielder_pose(int i, pose_t *p)
+/* footwork on top of the stance or shot: a stride forward, back and across, or skipping down the pitch */
+static void striker_pose(pose_t *p)
+{
+    striker_pose_base(p);
+    if (foot == FT_FRONT) {
+        float w = clampf(bat_fy, 0, 0.6f);
+        p->lf.a -= w * 0.95f; p->pel.a -= w * 0.45f; p->lh.a -= w * 0.4f; p->rh.a -= w * 0.4f; p->bat.a -= w * 0.4f;
+        p->pel.c -= w * 0.10f; p->lean += w * 0.25f;
+    } else if (foot == FT_BACK) {
+        float w = clampf(-bat_fy, 0, 0.35f);
+        p->rf.a += w * 0.9f; p->rf.b += w * 0.45f; p->lf.a += w * 0.6f; p->lf.b += w * 0.25f;
+        p->pel.a += w * 0.6f; p->pel.b += w * 0.18f; p->lh.a += w * 0.5f; p->rh.a += w * 0.5f; p->bat.a += w * 0.5f;
+        p->lean -= w * 0.3f;
+    } else if (foot == FT_CHARGE && fabsf(foot_tgt - bat_fy) > 0.06f) {
+        float s = sinf(bat_fy * 7);
+        p->lf.a -= 0.16f * s; p->rf.a += 0.16f * s;
+        p->lf.c = fmaxf(0, s) * 0.14f; p->rf.c = fmaxf(0, -s) * 0.14f;
+        p->pel.c += fabsf(s) * 0.04f;
+    }
+}static void fielder_pose(int i, pose_t *p)
 {
     fielder_t *f = &fl[i];
     switch (f->act) {
@@ -2283,7 +2432,7 @@ static void draw_broadcast(void)
             const cr_player_t *pl = striker_pl();
             pose_t p;
             striker_pose(&p);
-            xf_t x = { 0.3f * -offsign + bat_dx, BAT_Y, offsign, 0, lefty(pl), VIEW_BV };
+            xf_t x = { 0.3f * -offsign + bat_dx, BAT_Y + (foot == FT_CHARGE ? bat_fy : 0), offsign, 0, lefty(pl), VIEW_BV };
             look_t lk = look_player(bat_side(), pl, true, false);
             draw_body(&p, &x, &lk, NAN);
             break;
@@ -2302,7 +2451,7 @@ static void draw_broadcast(void)
         }
         case DK_BOWLER: {
             const cr_player_t *pl = bowler_pl();
-            xf_t x = { bowler_body_x(), boy, 0, -1, leftarm(pl), VIEW_BV };
+            xf_t x = { bowler_body_x() + bowl_wx, boy, 0, -1, leftarm(pl), VIEW_BV };
             look_t lk = look_player(bowl_side(), pl, false, false);
             lk.cap = CAP_NONE;
             draw_body(&bp, &x, &lk, NAN);
@@ -2430,9 +2579,10 @@ static void tracking_replay(void)
             }
             if (t > 5.0f) {
                 const char *v = trk_out ? "OUT" : "NOT OUT";
-                int w = text_width(v, 3) + 24;
-                round_rect(200 - w / 2, 34, w, 30, 8, trk_out ? RED : GRN);
-                text_center(200, 39, v, 3, WHITE);
+                int w = text_width(v, 2) + 24;
+                rect_dark(200 - w / 2, 34, w, 22, 200);
+                rect(200 - w / 2, 34, 4, 22, trk_out ? RED : GRN);
+                text_center(202, 38, v, 2, WHITE);
             }
         }
         rect_dark(4, 4, 112, 15, 190);
@@ -2828,16 +2978,16 @@ static const char *runs_text(int r)
 
 static void draw_banner(void)
 {
+    /* a slim broadcast caption that slides in above the batsmen strip: a coloured tab, then the text */
     if (!banner[0]) return;
-    int w = text_width(banner, 2) + 28;
-    float k = fminf(banner_t * 6, 1);
-    int x = 200 - (int)(w * k) / 2;
-    rect_dark(x, 96, (int)(w * k), 26, 175);
-    rect(x, 96, (int)(w * k), 1, banner_col);
-    rect(x, 121, (int)(w * k), 1, banner_col);
-    if (k >= 1) text_center(200, 102, banner, 2, banner_col);
+    int w = text_width(banner, 1) + 22;
+    float k = smooth(fminf(banner_t * 5, 1));
+    int x = 112 - (int)((1 - k) * (w + 120)), y = SCR_H - 40;
+    rect_dark(x, y, w, 15, 190);
+    rect(x, y, 4, 15, banner_col);
+    rect(x + 4, y + 14, w - 4, 1, shade565(banner_col, 0.6f));
+    text(x + 12, y + 4, banner, 1, WHITE);
 }
-
 /* ---- delivery picker: round icon buttons with the ball's path drawn on them ---- */
 #define DB_X(i) (326 + ((i) & 1) * 46)
 #define DB_Y(i) (46 + ((i) >> 1) * 44)
@@ -3025,6 +3175,15 @@ static bool play_innings(void)
             if (fin_r(&T0, 52, 104, 40, 24)) bat_dx += 1.6f * dt;
             bat_dx = clampf(bat_dx, -0.75f, 0.75f);
         }
+        /* footwork: he commits when he plays (or as the ball comes down), then his feet move */
+        if (ph == PH_FLIGHT && !contacted) {
+            if (ub && shot_on) commit_foot();
+            if (rel_t > t_arr * 0.42f) commit_foot();
+        }
+        if ((ph == PH_RUNUP || ph == PH_FLIGHT) && !contacted) bat_fy += (foot_tgt - bat_fy) * fminf(1, dt * (foot == FT_CHARGE ? 4.0f : 10.0f));
+        if (ub && (ph == PH_RUNUP || (ph == PH_FLIGHT && rel_t < t_arr * 0.4f)) && !contacted && foot != FT_CHARGE && press_r(96, 104, 58, 22)) {
+            charge_out(); snd_play(500, 500, 30, 0.2f, 0.25f);
+        }
 
         switch (ph) {
         case PH_AIM:
@@ -3151,6 +3310,11 @@ static bool play_innings(void)
             tri(20, 115, 30, 110, 30, 120, WHITE);
             tri(78, 115, 68, 110, 68, 120, WHITE);
             text_center(49, 127, "MOVE", 1, RGB(170, 180, 200));
+            if (foot != FT_CHARGE && (ph != PH_FLIGHT || rel_t < t_arr * 0.4f)) {
+                rect_dark(98, 106, 54, 18, 175);
+                rect(98, 106, 54, 1, RGB(120, 200, 255));
+                text_center(125, 112, "ADVANCE", 1, WHITE);
+            }
         }
         if (ub && ph <= PH_FLIGHT) {
             draw_joystick("SHOT");
@@ -3201,9 +3365,19 @@ static bool play_innings(void)
             sprintf(b, "%s  %d KM/H", deliv_label(bowler_pl()->bowl, dv.type), ph == PH_FLIGHT ? (int)dv.kmh : 0);
             if (ph == PH_FLIGHT) { int w = text_width(b, 1) + 12; rect_dark(200 - w / 2, 24, w, 13, 160); text_center(200, 27, b, 1, RGB(255, 240, 200)); }
         }
-        if (timing_txt && timing_show > 0) {
+        if (timing_txt && timing_show > 0) {          /* small timing read-out under the score, like a TV stat */
             uint16_t c = !strcmp(timing_txt, "PERFECT") ? RGB(80, 255, 120) : strstr(timing_txt, "EDGE") ? RGB(255, 90, 60) : RGB(255, 220, 80);
-            text_center(200, 44, timing_txt, 2, c);
+            char tb[48];
+            int n = 0;
+            for (const char *q = timing_txt; *q && n < 20; q++) if (*q != '!') tb[n++] = *q;
+            tb[n] = 0;
+            int w1 = text_width("TIMING", 1), w2 = text_width(tb, 1), w3 = foot_txt ? text_width(foot_txt, 1) + 14 : 0;
+            int w = w1 + w2 + w3 + 26, x = 200 - w / 2;
+            rect_dark(x, 24, w, 13, 185);
+            text(x + 6, 27, "TIMING", 1, RGB(150, 160, 180));
+            disc(x + w1 + 13, 30, 2, c);
+            text(x + w1 + 19, 27, tb, 1, c);
+            if (foot_txt) text(x + w1 + w2 + 33, 27, foot_txt, 1, !strcmp(foot_txt, "WRONG FOOT") ? RGB(255, 120, 90) : RGB(170, 200, 230));
         }
         draw_banner();
         draw_card();

@@ -16,7 +16,8 @@ A touch-screen arcade for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. It run
 | **Iron Bastion: world map** | **Brawlers '87** |
 | ![Tower map](docs/tower_map.png) | ![Brawlers](docs/brawlers.png) |
 | **Tic-Tac-Toe** | |
-| ![Tic-Tac-Toe](docs/tictactoe.png) | |
+| ![Tic-Tac-Toe](docs/tictactoe.png) | ![Cricket field view](docs/cricket_field_view.png) |
+| ![Starfall](docs/starfall.png) | |
 
 *These screenshots are real frames captured from the board over USB serial (see [Debug console](#debug-console)).*
 
@@ -155,7 +156,18 @@ An original cricket game built around the classic mobile-cricket feel: a TV-styl
 - **A smarter CPU captain when you bat:** every over he picks a bowling plan (outside off, attack the stumps, short ball, wide yorkers, or flight-and-turn / tie-him-down for spinners), sets the field to match and bowls to it most of the time. He avoids repeating himself, favours plans that have cost few runs, notes where you score and moves a fielder there (onto the rope after boundaries), and re-sets the field straight after a four or six. The plan shows at the top as the over starts.
 - **Field view = field editor:** the running and fielding view is now the same straight-down chart as the editor, at the same scale, so each ground's shape and size match exactly in both. Players there get fine outlines, and the ball leaves a trail, casts a shadow and grows as it climbs.
 - **Animations:** the bowling arm now turns over like a real windmill (gather at the chin, down and back, over the top to this bowler's own release point, then down across the body); batters tap the bat while waiting and make a back-and-across trigger movement; the keeper's gloves go to the ball; fielders dive, land and get up, and throw with a follow-through.
-- **Bowling restrictions:** one bouncer per over in games of up to 20 overs, two in longer games, and the next one is called a no-ball (a counter shows while you aim). The overs quota per bowler and no two overs in a row are shown when you pick a bowler.
+- **Bowling actions by type** (on the board, not yet play-tested): each kind of bowler now moves like the real thing. Left-armers are mirrored, and the release, angle across the batsman and follow-through all come from his side.
+  - **Pace:** a long accelerating run at a slight angle, a high leap, a side-on coil and a high windmill arm. He then runs on, slowing, and veers off the pitch.
+  - **Slingers:** chest-on, with a low round arm.
+  - **Part-timers:** a shorter, flatter run and a small leap.
+  - **Finger spinners** (off-spin, left-arm orthodox): a few angled walk-jog steps with the ball cupped at the chest, then a small hop. They are very side-on, with the front arm high and pointing and a tall high arm, and pivot over the front leg and stop after a couple of steps.
+  - **Wrist spinners** (leg-spin, left-arm wrist): a short, bouncy approach with the chest open. A big wrist flick drags the arm hard across the body, then they fall away and turn.
+- **Spin types play differently:** wrist spin is slower and loopier, with more turn, drift, dip and bounce, but less accuracy. Finger spin is flatter, quicker and tighter.
+- **Footwork:**
+  - **Reading the length:** the batsman reads the length off the hand and commits, forward to the full ones and back and across to the short ones. His feet move, and that moves where bat meets ball, so you time it to where he is.
+  - **Misreads:** weaker batsmen misread more, and so does anyone facing flight, top-spin, the flipper, the arm ball or a slower ball. A misread leaves him on the wrong foot, which costs power and brings more edges.
+  - **ADVANCE:** this comes down the pitch, turning a good length into a half-volley. Miss it and he is likely to be stumped, especially against spin with the keeper up. CPU batsmen use it against spinners when chasing.
+- **Broadcast-style captions:** results like FOUR, WICKET and BEATEN now slide in as a slim caption with a coloured tab above the batsmen strip, instead of a big centred banner. Timing shows as a small read-out ("TIMING ● PERFECT · FRONT FOOT"), and the ball-tracking verdict is smaller.- **Bowling restrictions:** one bouncer per over in games of up to 20 overs, two in longer games, and the next one is called a no-ball (a counter shows while you aim). The overs quota per bowler and no two overs in a row are shown when you pick a bowler.
 
 ### BRAWLERS '87 (1-on-1 fighter)
 An original fighting game in the style of late-80s arcade fighters.
