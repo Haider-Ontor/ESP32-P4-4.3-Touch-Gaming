@@ -19,12 +19,13 @@
 
 /* the on-device self-test runs the simulation silently */
 static bool td_mute;
+static uint8_t td_opt_flags;      /* copy of sv.opt_flags (sv is declared further down) */
 /* Small speaker: almost nothing below ~250 Hz is audible, and many of this game's effects
  * (explosions, cannon, tank) were 30-150 Hz. Lift low notes an octave or two and boost a bit. */
 static float td_audible(float f) { while (f > 0 && f < 260) f *= 2; return f; }
 static void td_snd(float f0, float f1, int ms, float noise, float vol)
 {
-    if (td_mute) return;
+    if (td_mute || (td_opt_flags & 1)) return;
     float v = vol * 1.4f;
     (snd_play)(td_audible(f0), td_audible(f1), ms < 40 ? 40 : ms, noise, v > 1 ? 1 : v);
 }
@@ -135,7 +136,8 @@ typedef struct {
     uint8_t tank_lvl;          /* armory: tank level 0..2 (shown as 1..3) */
     uint8_t trap_lvl;          /* armory: trap level 0..2: bear trap, mine, wide mine */
     uint8_t tw_rank[4];        /* armory: turret ranks, 2 bits per turret type */
-    uint8_t reserved[2];
+    uint8_t opt_flags;         /* options: 1 sound off, 2 start at x2, 4 first wave starts itself */
+    uint8_t opt_vals;          /* options: bits 0-1 health bars (hurt/always/off), bits 2-3 wave break (12/6/3 s) */
 } save_t;
 
 _Static_assert(sizeof(save_t) == 48, "save_t layout must not change size");
@@ -161,7 +163,9 @@ static const int TRAP_LVL_COST[2] = { 300, 500 };
 static float tank_lvl_hp(void) { return sv.tank_lvl == 0 ? 1.0f : sv.tank_lvl == 1 ? 1.35f : 1.8f; }
 static float tank_lvl_gun(void) { return sv.tank_lvl == 0 ? 1.0f : sv.tank_lvl == 1 ? 1.4f : 2.0f; }
 
-static void save_store(void) { plat_save("td_save2", &sv, sizeof(sv)); }
+static void save_store(void) { td_opt_flags = sv.opt_flags; plat_save("td_save2", &sv, sizeof(sv)); }
+#define OPT_HPBAR (sv.opt_vals & 3)
+static const int WAVE_BREAK_S[3] = { 12, 6, 3 };
 
 static void save_fresh(void)
 {
@@ -191,6 +195,9 @@ static int save_load(void)
         if (sv.difficulty > 2) sv.difficulty = 0;
         if (sv.tank_lvl > TANK_LVL_MAX) sv.tank_lvl = TANK_LVL_MAX;
         if (sv.trap_lvl > 2) sv.trap_lvl = 2;
+        if ((sv.opt_vals & 3) > 2) sv.opt_vals &= ~3;
+        if (((sv.opt_vals >> 2) & 3) > 2) sv.opt_vals &= ~12;
+        td_opt_flags = sv.opt_flags;
         return 2;
     }
     save_v1_t old;
@@ -830,8 +837,8 @@ static void start_level(int l)
     nwaves = WAVES_MIN + (int)(esp_random() % (WAVES_MAX - WAVES_MIN + 1));   /* 6..12, new roll each try */
     wave = 0;
     wave_active = false;
-    wave_timer = -1;        /* wait for the player to press START */
-    speed_mult = 1;
+    wave_timer = (sv.opt_flags & 4) ? 5 : -1;        /* wait for the player to press START, or count down */
+    speed_mult = (sv.opt_flags & 2) ? 2 : 1;
     paused = false;
     banner_t = 0;
     game_time = 0;
@@ -1650,7 +1657,7 @@ static int sim_step(float dt)
             char b[16];
             sprintf(b, "+%d", bonus);
             float_text(SCR_W / 2, 60, b, RGB(255, 220, 60));
-            wave_timer = 12;
+            wave_timer = WAVE_BREAK_S[(sv.opt_vals >> 2) & 3];
         }
     } else if (wave_timer > 0) {
         wave_timer -= dt;
@@ -2112,7 +2119,7 @@ static void draw_enemy(enemy_t *e)
         int top = y - (e->type == E_BAT ? 22 : e->type == E_ORC || e->type == E_KNIGHT ? 24 : 19);
         int w = 12;
         float k = fmaxf(0, e->hp) / e->maxhp;
-        if (k < 0.999f) {                                    /* only once hurt: less clutter */
+        if (OPT_HPBAR != 2 && (k < 0.999f || OPT_HPBAR == 1)) {   /* by default only once hurt: less clutter */
             rect(x - w / 2 - 1, top - 1, w + 2, 4, RGB(20, 10, 10));
             rect(x - w / 2, top, w, 2, RGB(70, 10, 10));
             rect(x - w / 2, top, (int)(w * k + 0.5f), 2, k > 0.5f ? RGB(80, 210, 60) : k > 0.25f ? RGB(240, 190, 40) : RGB(235, 50, 40));
@@ -2742,6 +2749,45 @@ static void render_menu_bg(int region)
 
 static bool region_open(int r) { return sv.unlocked >= REGIONS[r].first; }
 
+static void options_screen(void)
+{
+    static const char *HPB[3] = { "WHEN HURT", "ALWAYS", "OFF" };
+    static const char *BRK[3] = { "12 SEC", "6 SEC", "3 SEC" };
+    while (true) {
+        input_update();
+        blit(menu_bg);
+        rect_dark(0, 0, SCR_W, SCR_H, 150);
+        text_center(SCR_W / 2, 8, "OPTIONS", 2, RGB(255, 220, 120));
+        const char *lab[6] = { "DIFFICULTY", "SOUND EFFECTS", "START SPEED", "FIRST WAVE", "ENEMY HEALTH BARS", "BREAK BETWEEN WAVES" };
+        const char *val[6] = {
+            TIERS[sv.difficulty].name, (sv.opt_flags & 1) ? "OFF" : "ON", (sv.opt_flags & 2) ? "X2" : "X1",
+            (sv.opt_flags & 4) ? "AUTO (5 SEC)" : "TAP START", HPB[sv.opt_vals & 3], BRK[(sv.opt_vals >> 2) & 3] };
+        for (int i = 0; i < 6; i++) {
+            int y = 32 + i * 29;
+            round_rect(40, y, 320, 25, 6, RGB(60, 40, 25));
+            text(52, y + 9, lab[i], 1, RGB(240, 225, 200));
+            round_rect(232, y + 3, 120, 19, 6, RGB(150, 95, 40));
+            text_center(292, y + 9, val[i], 1, WHITE);
+            if (!tap_in(40, y, 320, 25)) continue;
+            switch (i) {
+            case 0: sv.difficulty = (uint8_t)((sv.difficulty + 1) % 3); break;
+            case 1: sv.opt_flags ^= 1; break;
+            case 2: sv.opt_flags ^= 2; break;
+            case 3: sv.opt_flags ^= 4; break;
+            case 4: sv.opt_vals = (uint8_t)((sv.opt_vals & ~3) | (((sv.opt_vals & 3) + 1) % 3)); break;
+            case 5: sv.opt_vals = (uint8_t)((sv.opt_vals & ~12) | (((((sv.opt_vals >> 2) & 3) + 1) % 3) << 2)); break;
+            }
+            save_store();
+            snd_play(700, 900, 60, 0, 0.4f);
+        }
+        text_center(SCR_W / 2, 210, "TAP A ROW TO CHANGE IT", 1, RGB(200, 180, 150));
+        round_rect(SCR_W / 2 - 40, 220, 80, 18, 6, RGB(90, 55, 30));
+        text_center(SCR_W / 2, 225, "DONE", 1, WHITE);
+        plat_present();
+        if (tap_in(SCR_W / 2 - 60, 214, 120, 26) || tap_in(0, 0, 60, 30)) return;
+    }
+}
+
 static int level_select(void)
 {
     if (!menu_bg) menu_bg = malloc(SCR_W * SCR_H * 4 * 2);
@@ -2793,9 +2839,12 @@ static int level_select(void)
         text_center(SCR_W - 49, 215, "ARMORY", 2, RGB(255, 220, 60));
         round_rect(4, 4, 50, 22, 6, RGB(90, 55, 30));
         text_center(29, 11, "< EXIT", 1, WHITE);
+        round_rect(SCR_W - 66, 4, 62, 22, 6, RGB(90, 55, 30));
+        text_center(SCR_W - 35, 11, "OPTIONS", 1, WHITE);
         plat_present();
 
         if (tap_in(0, 0, 60, 30)) return -1;
+        if (tap_in(SCR_W - 70, 0, 70, 30)) { options_screen(); continue; }
         if (tap_in(SCR_W - 96, 200, 96, 40)) return -2;
         if (tap_in(116, 208, 154, 32)) { sv.difficulty = (uint8_t)((sv.difficulty + 1) % 3); save_store(); snd_play(700, 900, 60, 0, 0.4f); }
         if (page > 0 && tap_in(0, 96, 34, 46)) { page--; snd_play(500, 700, 60, 0, 0.3f); continue; }
@@ -3575,7 +3624,7 @@ void td_selftest(bool full)
     st_fail = 0;
     printf("SELFTEST BEGIN\n");
     st_save();
-    sv = keep; sv.difficulty = 0; sv.perk[0] = 0;
+    sv = keep; sv.difficulty = 0; sv.perk[0] = 0; sv.opt_flags = sv.opt_vals = 0;
     st_levels();
     st_overcharge();
     sv.perk[0] = 0;

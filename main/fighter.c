@@ -1,8 +1,10 @@
 /*
  * BRAWLERS '87 - an original one-on-one arcade fighter in the style of the late-80s coin-ops.
  * Original characters and stages. Ladder: four opponents, best of three rounds each.
- * Touch: D-pad bottom-left (hold back = block, down = crouch, up = jump),
- *        P / K / SP buttons bottom-right (down + K = sweep, K or P in the air = jump kick).
+ * Touch: joystick bottom-left (hold back = block, down = crouch, up = jump),
+ *        P / K / SP / W buttons bottom-right (down + K = sweep, K or P in the air = jump kick,
+ *        W = weapon slash once a knife or katana is bought).
+ * Health is 1000 points; coins from wins buy upgrades and weapons in the dojo shop.
  */
 #include <math.h>
 #include <stdio.h>
@@ -15,8 +17,22 @@
 #define STEP_MS 16.6667f
 #define SPECIAL_COST 40
 
-enum { ST_IDLE, ST_WALK, ST_CROUCH, ST_JUMP, ST_PUNCH, ST_KICK, ST_SWEEP, ST_JKICK, ST_SPECIAL,
+enum { ST_IDLE, ST_WALK, ST_CROUCH, ST_JUMP, ST_PUNCH, ST_KICK, ST_SWEEP, ST_JKICK, ST_SPECIAL, ST_SLASH,
        ST_GUARD, ST_HIT, ST_DOWN, ST_GETUP, ST_WIN, ST_LOSE };
+#define MAXHP 1000
+enum { W_NONE, W_KNIFE, W_KATANA };
+static const int WEAPON_DMG[3] = { 0, 120, 200 };
+static const char *WEAPON_NAME[3] = { "FISTS", "KNIFE", "KATANA" };
+
+/* the player's progress: coins and upgrades */
+typedef struct { uint8_t ver, hp, pw, sp, ki, knife, katana, equip; int32_t coins; } bsave_t;
+static bsave_t BS;
+static void bs_load(void)
+{
+    if (!plat_load("brwl2", &BS, sizeof BS) || BS.ver != 1) { memset(&BS, 0, sizeof BS); BS.ver = 1; }
+}
+static void bs_save(void) { plat_save("brwl2", &BS, sizeof BS); }
+static void award(int c) { BS.coins += c; bs_save(); }
 enum { H_HIGH, H_LOW, H_AIR };
 
 /* joint angles in degrees, facing right, y down: 0 = forward, 90 = down, -90 = up.
@@ -39,6 +55,8 @@ static const pose_t P_HIT     = {{-112, 120, 150, 140, 170,  75,  95, 115,  92 }
 static const pose_t P_DOWN    = {{-172, 170, 175, 160, 170,   5,  10,  -5,   5 }};
 static const pose_t P_WIN     = {{ -88, -75, -95,  80, -50,  68,  98, 112,  92 }};
 static const pose_t P_LOSE    = {{ -60,  95, 100, 100, 105,  75,  95, 105,  92 }};
+static const pose_t P_SLASH_A = {{ -95, -120, -150,  80, -60,  60,  95, 120,  95 }};   /* wind-up overhead */
+static const pose_t P_SLASH_B = {{ -60,   30,   45, 100, -40,  20,  95, 130,  95 }};   /* cut through */
 
 typedef struct {
     const char *name, *title;
@@ -47,32 +65,51 @@ typedef struct {
     float scale, speed, power;
     int aggr, react, block;      /* AI: aggression %, reaction frames, block chance % */
     int stage;
+    uint8_t look;                /* 0 classic martial artist, 1 HAIDER (curly hair, glasses, beard) */
+    uint16_t pants;              /* 0 = same as gi */
 } fdef_t;
 
 static const fdef_t FIGHTERS[] = {
     { "KAI",   "WANDERING KARATEKA", RGB(235, 235, 240), RGB(30, 30, 30),   RGB(240, 190, 150), RGB(40, 30, 20),
-      RGB(220, 30, 30), 0, true, false, 1.15f, 1.0f, 1.0f, 0, 0, 0, 0 },
+      RGB(220, 30, 30), 0, true, false, 1.15f, 1.0f, 1.0f, 0, 0, 0, 0, 0, 0 },
     { "TORA",  "TIGER OF THE DOJO",  RGB(240, 130, 30), RGB(20, 20, 20),    RGB(225, 170, 120), RGB(20, 20, 20),
-      RGB(250, 220, 60), 0, true, false, 1.12f, 1.0f, 0.9f, 45, 20, 30, 0 },
+      RGB(250, 220, 60), 0, true, false, 1.12f, 1.0f, 0.9f, 45, 20, 30, 0, 0, 0 },
     { "BRUNO", "HARBOR BRAWLER",     RGB(40, 70, 160),  RGB(90, 60, 30),    RGB(200, 140, 100), RGB(120, 60, 20),
-      RGB(40, 70, 160), RGB(200, 30, 30), false, true, 1.3f, 0.8f, 1.3f, 55, 18, 30, 1 },
+      RGB(40, 70, 160), RGB(200, 30, 30), false, true, 1.3f, 0.8f, 1.3f, 55, 18, 30, 1, 0, 0 },
     { "LIN",   "NIGHT MARKET FURY",  RGB(140, 60, 170), RGB(250, 210, 60),  RGB(245, 200, 165), RGB(15, 15, 25),
-      RGB(250, 210, 60), 0, true, false, 1.05f, 1.3f, 0.9f, 65, 13, 45, 2 },
+      RGB(250, 210, 60), 0, true, false, 1.05f, 1.3f, 0.9f, 65, 13, 45, 2, 0, 0 },
     { "KHAN",  "MASTER OF THE PEAK", RGB(35, 35, 40),   RGB(200, 30, 30),   RGB(210, 160, 120), RGB(225, 225, 225),
-      RGB(200, 30, 30), 0, true, false, 1.2f, 1.1f, 1.2f, 75, 9, 60, 3 },
+      RGB(200, 30, 30), 0, true, false, 1.2f, 1.1f, 1.2f, 75, 9, 60, 3, 0, 0 },
+    { "HAIDER", "CIRCUIT BREAKER",  RGB(34, 36, 44),   RGB(70, 46, 28),    RGB(196, 140, 102), RGB(20, 16, 14),
+      0, 0, false, false, 1.12f, 1.12f, 1.05f, 60, 12, 40, 0, 1, RGB(52, 82, 132) },
 };
+#define F_HAIDER 5
+static int s_pick;                /* the player's fighter: 0 KAI or F_HAIDER */
 #define NUM_OPP 4
+static fdef_t s_player;           /* KAI with the shop upgrades applied */
+static const uint16_t BELT[7] = { RGB(245, 245, 245), RGB(250, 220, 40), RGB(250, 140, 30), RGB(60, 180, 70),
+                                  RGB(50, 110, 230), RGB(130, 80, 40), RGB(25, 25, 25) };
+static int bs_rank(void) { int r = (BS.hp + BS.pw + BS.sp + BS.ki) / 2; return r > 6 ? 6 : r; }
+static void build_player(void)
+{
+    s_player = FIGHTERS[s_pick];
+    s_player.power = 1.0f + 0.08f * BS.pw;
+    s_player.speed = 1.0f + 0.06f * BS.sp;
+    s_player.belt = BELT[bs_rank()];
+    if (s_pick == F_HAIDER) s_player.belt = RGB(70, 46, 28);        /* jeans and a leather belt */
+    if (bs_rank() >= 6) s_player.band = RGB(250, 210, 50);   /* golden headband for a black belt */
+}
 static const char *STAGE_NAME[] = { "DOJO", "HARBOR", "NIGHT MARKET", "MOUNTAIN TEMPLE" };
 
 typedef struct {
     const fdef_t *d;
     float x, y, vx, vy;          /* y = height above ground */
     int face, st, t, stun;
-    int hp, wins;
+    int hp, maxhp, wins, weapon, chain;
     float lag, meter;
     bool hit_done, airkick_used;
     bool hl, hr, hu, hd;          /* held directions */
-    int bp, bk, bs;               /* buffered presses (frames left) */
+    int bp, bk, bs, bw;           /* buffered presses (frames left) */
     pose_t pose;
 } fighter_t;
 
@@ -87,7 +124,7 @@ static spark_t SP[64];
 static struct { float x, y; int life; } s_star;
 static int s_hitstop, s_frame;
 static uint16_t *s_bg;
-static bool s_prev_btn[4];
+static bool s_prev_btn[5];
 static struct { int think, cmd, dur, jk; } AI;
 
 /* ---------------- skeleton ---------------- */
@@ -125,9 +162,34 @@ static void world(const fighter_t *f, const pose_t *p, v2 *w, float mult)
     }
 }
 
+static float ease_out(float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return 1 - (1 - t) * (1 - t); }
+static float ease_io(float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+static pose_t blendp(const pose_t *a, const pose_t *b, float k)
+{
+    pose_t p;
+    for (int i = 0; i < 9; i++) p.a[i] = a->a[i] + (b->a[i] - a->a[i]) * k;
+    return p;
+}
+/* an attack as wind-up -> hold -> recover, so it reads without snapping */
+static pose_t attack_curve(int t, const pose_t *from, const pose_t *hit, const pose_t *to, int up, int hold, int rec)
+{
+    if (t < up) return blendp(from, hit, ease_out((t + 1) / (float)up));
+    if (t < up + hold) return *hit;
+    return blendp(hit, to, ease_io((t - up - hold) / (float)rec));
+}
 static pose_t target_pose(const fighter_t *f, bool guard)
 {
     pose_t p;
+    if (f->st == ST_SLASH) {
+        int a0 = f->weapon == W_KATANA ? 7 : 4;
+        if (f->t < a0) return P_SLASH_A;
+        if (f->t < a0 + 8) {
+            float k = (f->t - a0) / 8.0f;
+            for (int i = 0; i < 9; i++) p.a[i] = P_SLASH_A.a[i] + (P_SLASH_B.a[i] - P_SLASH_A.a[i]) * k;
+            return p;
+        }
+        return P_SLASH_B;
+    }
     switch (f->st) {
     case ST_WALK: {
         p = P_IDLE;
@@ -139,22 +201,27 @@ static pose_t target_pose(const fighter_t *f, bool guard)
     }
     case ST_CROUCH: return guard ? P_CBLOCK : P_CROUCH;
     case ST_JUMP: return P_JUMP;
-    case ST_PUNCH: return f->t < 9 ? P_PUNCH : P_IDLE;
-    case ST_KICK: return f->t < 14 ? P_KICK : P_IDLE;
-    case ST_SWEEP: return f->t < 16 ? P_SWEEP : P_CROUCH;
-    case ST_JKICK: return P_JKICK;
-    case ST_SPECIAL: return f->t < 11 ? P_CHARGE : P_SPECIAL;
+    case ST_PUNCH: return attack_curve(f->t, &P_IDLE, &P_PUNCH, &P_IDLE, 3, 5, 4);
+    case ST_KICK: return attack_curve(f->t, &P_IDLE, &P_KICK, &P_IDLE, 6, 6, 7);
+    case ST_SWEEP: return attack_curve(f->t, &P_CROUCH, &P_SWEEP, &P_CROUCH, 5, 6, 10);
+    case ST_JKICK: return blendp(&P_JUMP, &P_JKICK, ease_out(f->t / 3.0f));
+    case ST_SPECIAL:
+        if (f->t < 11) return blendp(&P_IDLE, &P_CHARGE, ease_io(f->t / 11.0f));
+        if (f->t < 21) return blendp(&P_CHARGE, &P_SPECIAL, ease_out((f->t - 10) / 3.0f));
+        return blendp(&P_SPECIAL, &P_IDLE, ease_io((f->t - 21) / 8.0f));
     case ST_GUARD: return f->hd ? P_CBLOCK : P_BLOCK;
-    case ST_HIT: return P_HIT;
+    case ST_HIT: return blendp(&P_HIT, &P_IDLE, ease_io((f->t - 6) / 10.0f));
     case ST_DOWN: return P_DOWN;
-    case ST_GETUP: return P_CROUCH;
+    case ST_GETUP: return f->t < 6 ? blendp(&P_DOWN, &P_CROUCH, ease_out(f->t / 6.0f)) : blendp(&P_CROUCH, &P_IDLE, ease_io((f->t - 6) / 5.0f));
     case ST_WIN: return P_WIN;
     case ST_LOSE: return P_LOSE;
     default:
         if (guard) return P_BLOCK;
         p = P_IDLE;
-        float b = sinf(s_frame * 0.08f + f->x);
+        float b = sinf(s_frame * 0.08f + f->x), k = 0.5f + 0.5f * sinf(s_frame * 0.16f + f->x);
         p.a[1] += 4 * b; p.a[3] += 4 * b; p.a[5] -= 2 * b; p.a[7] += 2 * b;
+        p.a[5] -= 5 * k; p.a[6] += 7 * k; p.a[7] += 5 * k; p.a[8] -= 7 * k;    /* bounce on the knees */
+        p.a[0] += 2 * k;
         return p;
     }
 }
@@ -164,7 +231,7 @@ static bool holding_back(const fighter_t *f) { return f->face > 0 ? f->hl : f->h
 static bool threatened(const fighter_t *f, int oi)
 {
     const fighter_t *o = &F[oi];
-    if (o->st >= ST_PUNCH && o->st <= ST_SPECIAL && fabsf(o->x - f->x) < 115) return true;
+    if (o->st >= ST_PUNCH && o->st <= ST_SLASH && fabsf(o->x - f->x) < 115) return true;
     const proj_t *p = &PR[oi];
     return p->on && (f->x - p->x) * p->dir > 0 && fabsf(p->x - f->x) < 150;
 }
@@ -207,9 +274,10 @@ static void hit(fighter_t *a, fighter_t *d, int dmg, int height, bool knock, flo
         start(d, ST_GUARD);
         d->stun = proj ? 14 : 12;
         d->vx = dir * 2.2f;
-        if (proj) d->hp -= 2;
+        if (proj) d->hp -= 20;
+        if (a->st == ST_SLASH) d->hp -= dmg / 10;        /* a blade still bites through a block */
         if (d->hp < 1) d->hp = 1;
-        d->meter += 3;
+        d->meter += 3 * (d == &F[0] ? 1 + 0.25f * BS.ki : 1);
         sparks(hx, hy, RGB(140, 200, 255), 6);
         snd_play(1300, 900, 50, 0.3f, 0.35f);
         s_hitstop = 3;
@@ -218,7 +286,7 @@ static void hit(fighter_t *a, fighter_t *d, int dmg, int height, bool knock, flo
     int dm = (int)(dmg * a->d->power + 0.5f);
     d->hp -= dm;
     if (d->hp < 0) d->hp = 0;
-    a->meter += 8;
+    a->meter += 8 * (a == &F[0] ? 1 + 0.25f * BS.ki : 1);
     d->meter += 5;
     if (d->y > 0 || knock || d->hp == 0) {
         start(d, ST_DOWN);
@@ -227,13 +295,14 @@ static void hit(fighter_t *a, fighter_t *d, int dmg, int height, bool knock, flo
         d->vx = dir * 2.6f;
     } else {
         start(d, ST_HIT);
-        d->stun = 15 + dm / 2;
+        d->stun = 14 + dm / 20;
         d->vx = dir * 3.0f;
     }
     sparks(hx, hy, RGB(255, 230, 120), 12);
-    if (dm >= 9) snd_play(180, 40, 220, 0.7f, 0.8f);
+    if (a->st == ST_SLASH) { snd_play(2400, 600, 120, 0.6f, 0.7f); sparks(hx, hy, RGB(255, 60, 50), 10); }
+    else if (dm >= 90) snd_play(180, 40, 220, 0.7f, 0.8f);
     else snd_play(260, 70, 130, 0.6f, 0.7f);
-    s_hitstop = dm >= 9 ? 6 : 4;
+    s_hitstop = dm >= 90 ? 6 : 4;
 }
 
 static bool attack_point(const fighter_t *f, v2 *pt, int *dmg, int *height, bool *knock)
@@ -241,16 +310,23 @@ static bool attack_point(const fighter_t *f, v2 *pt, int *dmg, int *height, bool
     int joint, t = f->t;
     *knock = false;
     switch (f->st) {
-    case ST_PUNCH: if (t < 3 || t > 7) return false; joint = J_HF; *dmg = 6; *height = H_HIGH; break;
-    case ST_KICK: if (t < 6 || t > 11) return false; joint = J_FF; *dmg = 9; *height = H_HIGH; break;
-    case ST_SWEEP: if (t < 5 || t > 10) return false; joint = J_FF; *dmg = 8; *height = H_LOW; *knock = true; break;
-    case ST_JKICK: if (t < 3) return false; joint = J_FF; *dmg = 10; *height = H_AIR; break;
+    case ST_PUNCH: if (t < 3 || t > 7) return false; joint = J_HF; *dmg = 60; *height = H_HIGH; break;
+    case ST_KICK: if (t < 6 || t > 11) return false; joint = J_FF; *dmg = 90; *height = H_HIGH; break;
+    case ST_SWEEP: if (t < 5 || t > 10) return false; joint = J_FF; *dmg = 80; *height = H_LOW; *knock = true; break;
+    case ST_JKICK: if (t < 3) return false; joint = J_FF; *dmg = 100; *height = H_AIR; break;
+    case ST_SLASH: {
+        int a0 = f->weapon == W_KATANA ? 7 : 4, a1 = f->weapon == W_KATANA ? 13 : 9;
+        if (t < a0 || t > a1) return false;
+        joint = J_HF; *dmg = WEAPON_DMG[f->weapon]; *height = H_HIGH; *knock = f->weapon == W_KATANA;
+        break;
+    }
     default: return false;
     }
     pose_t tp = target_pose(f, false);
     v2 w[J_N];
     world(f, &tp, w, 1);
     *pt = w[joint];
+    if (f->st == ST_SLASH) pt->x += f->face * (f->weapon == W_KATANA ? 34 : 16) * f->d->scale;   /* the blade's reach */
     return true;
 }
 
@@ -259,10 +335,19 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
     float sp = f->d->speed;
     f->t++;
     bool neutral = f->st == ST_IDLE || f->st == ST_WALK || f->st == ST_CROUCH;
-    if (neutral && f->y <= 0) {
+    /* chain: a punch or kick that landed can be cancelled into the next attack (up to 3 hits) */
+    bool cancel = f->hit_done && f->y <= 0 && f->chain < 2 && (f->bp || f->bk) &&
+                  ((f->st == ST_PUNCH && f->t >= 7) || (f->st == ST_KICK && f->t >= 12));
+    if (cancel) f->chain++;
+    else if (neutral) f->chain = 0;
+    if ((neutral || cancel) && f->y <= 0) {
         f->face = o->x >= f->x ? 1 : -1;
         bool fwd = f->face > 0 ? f->hr : f->hl, back = f->face > 0 ? f->hl : f->hr;
-        if (f->bs && f->meter >= SPECIAL_COST && !PR[idx].on) {
+        if (f->bw && f->weapon) {
+            f->bw = 0;
+            start(f, ST_SLASH);
+            snd_play(1800, 500, 90, 0.7f, 0.3f);
+        } else if (f->bs && f->meter >= SPECIAL_COST && !PR[idx].on) {
             f->bs = 0; f->meter -= SPECIAL_COST;
             start(f, ST_SPECIAL);
             snd_play(300, 900, 200, 0.2f, 0.4f);
@@ -287,9 +372,10 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
         }
     }
     switch (f->st) {
-    case ST_PUNCH: if (f->t >= 14) start(f, ST_IDLE); break;
-    case ST_KICK: if (f->t >= 22) start(f, ST_IDLE); break;
-    case ST_SWEEP: if (f->t >= 24) start(f, ST_CROUCH); break;
+    case ST_PUNCH: if (f->t >= 12) start(f, ST_IDLE); break;
+    case ST_KICK: if (f->t >= 19) start(f, ST_IDLE); break;
+    case ST_SLASH: if (f->t >= (f->weapon == W_KATANA ? 27 : 16)) start(f, ST_IDLE); break;
+    case ST_SWEEP: if (f->t >= 21) start(f, ST_CROUCH); break;
     case ST_SPECIAL:
         if (f->t == 12) {
             pose_t tp = target_pose(f, false);
@@ -298,7 +384,7 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
             PR[idx] = (proj_t){ true, w[J_HF].x + f->face * 6, w[J_HF].y, f->face, 0 };
             snd_play(600, 150, 350, 0.5f, 0.6f);
         }
-        if (f->t >= 32) start(f, ST_IDLE);
+        if (f->t >= 29) start(f, ST_IDLE);
         break;
     case ST_JUMP:
     case ST_JKICK:
@@ -324,7 +410,7 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
         }
         if (f->t >= 55 && f->hp > 0) start(f, ST_GETUP);
         break;
-    case ST_GETUP: if (f->t >= 14) start(f, ST_IDLE); break;
+    case ST_GETUP: if (f->t >= 11) start(f, ST_IDLE); break;
     default: break;
     }
     if (f->x < 20) f->x = 20;
@@ -332,6 +418,7 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
     if (f->bp) f->bp--;
     if (f->bk) f->bk--;
     if (f->bs) f->bs--;
+    if (f->bw) f->bw--;
     f->meter += 0.03f;
     if (f->meter > 100) f->meter = 100;
 }
@@ -389,34 +476,41 @@ static void ai_step(fighter_t *me, const fighter_t *op)
 
 /* ---------------- player input ---------------- */
 #define PAD_X 62
-#define PAD_Y 192
-static const int BTN[3][3] = { { 296, 206, 24 }, { 352, 182, 24 }, { 302, 150, 20 } };   /* P, K, SP */
+#define PAD_Y 186
+#define PAD_R 34
+static const int BTN[4][3] = { { 296, 206, 24 }, { 352, 182, 24 }, { 302, 150, 20 }, { 360, 130, 20 } };   /* P, K, SP, W */
+static float s_jx, s_jy;
+static bool s_jon;
 
 static bool player_input(fighter_t *p)
 {
     touch_state_t ts;
     plat_get_touch(&ts);
-    bool btn[4] = { 0 };
+    bool btn[5] = { 0 };
     p->hl = p->hr = p->hu = p->hd = false;
+    s_jon = false; s_jx = s_jy = 0;
     for (int i = 0; i < ts.n; i++) {
         int x = ts.x[i], y = ts.y[i];
-        if (x < 135 && y > 130) {
-            int dx = x - PAD_X, dy = y - PAD_Y;
-            if (dx < -13) p->hl = true;
-            if (dx > 13) p->hr = true;
-            if (dy < -14) p->hu = true;
-            if (dy > 16) p->hd = true;
+        if (x < 150 && y > 110 && !s_jon) {           /* analog stick: anywhere in the corner */
+            float dx = (float)(x - PAD_X) / PAD_R, dy = (float)(y - PAD_Y) / PAD_R, l = sqrtf(dx * dx + dy * dy);
+            if (l > 1) { dx /= l; dy /= l; }
+            s_jx = dx; s_jy = dy; s_jon = true;
+            if (dx < -0.35f) p->hl = true;
+            if (dx > 0.35f) p->hr = true;
+            if (dy < -0.55f) p->hu = true;
+            if (dy > 0.55f) p->hd = true;
         }
-        for (int b = 0; b < 3; b++) {
+        for (int b = 0; b < 4; b++) {
             int dx = x - BTN[b][0], dy = y - BTN[b][1], r = BTN[b][2] + 8;
             if (dx * dx + dy * dy < r * r) btn[b] = true;
         }
-        if (x >= 176 && x < 224 && y >= 26 && y < 50) btn[3] = true;
+        if (x >= 176 && x < 224 && y >= 26 && y < 50) btn[4] = true;
     }
-    if (btn[0] && !s_prev_btn[0]) p->bp = 6;
-    if (btn[1] && !s_prev_btn[1]) p->bk = 6;
-    if (btn[2] && !s_prev_btn[2]) p->bs = 6;
-    bool pause = btn[3] && !s_prev_btn[3];
+    if (btn[0] && !s_prev_btn[0]) p->bp = 10;      /* presses are remembered for 10 frames */
+    if (btn[1] && !s_prev_btn[1]) p->bk = 10;
+    if (btn[2] && !s_prev_btn[2]) p->bs = 10;
+    if (btn[3] && !s_prev_btn[3]) p->bw = 10;
+    bool pause = btn[4] && !s_prev_btn[4];
     memcpy(s_prev_btn, btn, sizeof btn);
     return pause;
 }
@@ -437,15 +531,17 @@ static void draw_fighter(const fighter_t *f, float mult)
     uint16_t gi = d->gi, gib = shade565(gi, 0.7f), skin = d->skin, skinb = shade565(skin, 0.78f);
     uint16_t sleeve = d->sleeves ? gi : skin, sleeveb = d->sleeves ? gib : skinb;
     uint16_t hand = d->gloves ? d->glove : skin, handb = shade565(hand, 0.78f);
+    uint16_t leg = d->pants ? d->pants : gi, legb = shade565(leg, 0.7f);
     int fc = f->face;
 
     if (mult == 1) ellipse_blend((int)f->x, GROUND + 2, (int)(22 * s - f->y * 0.08f), 4, BLACK);
     /* back limbs */
-    limb(w[J_HIP], w[J_KB], 8 * s, gib);
-    limb(w[J_KB], w[J_FB], 7 * s, gib);
+    limb(w[J_HIP], w[J_KB], 8 * s, legb);
+    limb(w[J_KB], w[J_FB], 7 * s, legb);
     disc((int)(w[J_FB].x + fc * 2 * s), (int)w[J_FB].y, (int)(3.5f * s), skinb);
     limb(w[J_NECK], w[J_EB], 6 * s, sleeveb);
     limb(w[J_EB], w[J_HB], 5 * s, skinb);
+    if (d->look == 1) limb(w[J_NECK], (v2){ (w[J_NECK].x + w[J_EB].x) / 2, (w[J_NECK].y + w[J_EB].y) / 2 }, 6.6f * s, gib);   /* T-shirt sleeve */
     disc((int)w[J_HB].x, (int)w[J_HB].y, (int)(4.2f * s), handb);
     /* torso + belt */
     thick_line(w[J_HIP].x, w[J_HIP].y, w[J_NECK].x, w[J_NECK].y, 14 * s, gi);
@@ -463,12 +559,27 @@ static void draw_fighter(const fighter_t *f, float mult)
         thick_line(b.x, b.y, b.x - fc * 3 * s, b.y + 7 * s, 2 * s, d->belt);
     }
     /* front leg */
-    limb(w[J_HIP], w[J_KF], 8 * s, gi);
-    limb(w[J_KF], w[J_FF], 7 * s, gi);
+    limb(w[J_HIP], w[J_KF], 8 * s, leg);
+    limb(w[J_KF], w[J_FF], 7 * s, leg);
     disc((int)(w[J_FF].x + fc * 2 * s), (int)w[J_FF].y, (int)(3.5f * s), skin);
     /* head */
     v2 h = w[J_HEAD];
     float r = 7 * s;
+    if (d->look == 1) {
+        /* HAIDER: curly black hair, beard, glasses */
+        disc((int)(h.x - fc * 1.5f * s), (int)(h.y - 1.0f * s), (int)r, d->hair);
+        static const float CURL[7][2] = { { -0.9f, -0.5f }, { -0.6f, -1.0f }, { -0.1f, -1.2f }, { 0.4f, -1.1f }, { 0.8f, -0.75f }, { -1.1f, 0.1f }, { -0.95f, 0.6f } };
+        for (int k = 0; k < 7; k++)
+            disc((int)(h.x + fc * CURL[k][0] * r), (int)(h.y + CURL[k][1] * r), (int)(r * 0.42f + 0.5f), k & 1 ? shade565(d->hair, 1.6f) : d->hair);
+        disc((int)(h.x + fc * 1.0f * s), (int)(h.y + 0.6f * s), (int)(r * 0.84f), skin);
+        disc((int)(h.x + fc * 1.2f * s), (int)(h.y + 3.4f * s), (int)(r * 0.62f), d->hair);           /* beard */
+        disc((int)(h.x + fc * 1.6f * s), (int)(h.y + 0.2f * s), (int)(r * 0.5f), skin);
+        rect((int)(h.x + fc * 3.6f * s) - 1, (int)(h.y + 3.6f * s), 3, 1, shade565(skin, 0.6f));     /* mouth */
+        int gx = (int)(h.x + fc * 3.4f * s), gy = (int)(h.y - 1.2f * s);                       /* glasses */
+        rect_outline(gx - 2, gy - 1, 5, 4, RGB(15, 15, 18));
+        thick_line(gx - fc * 2, gy, h.x - fc * 2.5f * s, gy - 0.5f * s, 1.0f, RGB(15, 15, 18));
+        pset(gx, gy + 1, RGB(255, 255, 255));
+    } else {
     disc((int)(h.x - fc * 1.5f * s), (int)(h.y - 1.5f * s), (int)r, d->hair);
     disc((int)(h.x + fc * 1.0f * s), (int)(h.y + 0.6f * s), (int)(r * 0.86f), skin);
     float wave = sinf(s_frame * 0.25f + f->x * 0.1f);
@@ -477,9 +588,27 @@ static void draw_fighter(const fighter_t *f, float mult)
     thick_line(bx, by, bx - fc * 10 * s, by + 3 * s + wave * 2 * s, 2 * s, d->band);
     thick_line(bx, by, bx - fc * 8 * s, by + 6 * s - wave * 2 * s, 2 * s, d->band);
     rect((int)(h.x + fc * 3.5f * s), (int)(h.y - 0.5f * s), (int)(1.6f * s) + 1, (int)(1.6f * s) + 1, BLACK);
+    }
     /* front arm */
     limb(w[J_NECK], w[J_EF], 6 * s, sleeve);
     limb(w[J_EF], w[J_HF], 5 * s, skin);
+    if (d->look == 1) limb(w[J_NECK], (v2){ (w[J_NECK].x + w[J_EF].x) / 2, (w[J_NECK].y + w[J_EF].y) / 2 }, 6.6f * s, gi);
+    if (f->weapon) {
+        /* the blade continues the forearm */
+        float dx = w[J_HF].x - w[J_EF].x, dy = w[J_HF].y - w[J_EF].y, l = sqrtf(dx * dx + dy * dy);
+        if (l > 0.1f) {
+            dx /= l; dy /= l;
+            float L = (f->weapon == W_KATANA ? 34 : 16) * s;
+            float hx = w[J_HF].x + dx * 3 * s, hy = w[J_HF].y + dy * 3 * s;
+            thick_line(w[J_HF].x - dx * 3 * s, w[J_HF].y - dy * 3 * s, hx, hy, 2.6f * s, f->weapon == W_KATANA ? RGB(30, 30, 40) : RGB(90, 60, 30));
+            if (f->weapon == W_KATANA) thick_line(hx - dy * 3 * s, hy + dx * 3 * s, hx + dy * 3 * s, hy - dx * 3 * s, 1.6f * s, RGB(200, 170, 60));
+            thick_line(hx, hy, hx + dx * L, hy + dy * L, 1.8f * s, RGB(220, 225, 235));
+            thick_line(hx, hy, hx + dx * L * 0.95f, hy + dy * L * 0.95f, 0.8f, WHITE);
+            if (f->st == ST_SLASH && f->t > 3 && f->t < 16)
+                for (int k = 1; k <= 3; k++)
+                    disc_blend((int)(hx + dx * L * 0.8f + f->face * k * 4), (int)(hy + dy * L * 0.8f - k * 3), 3, RGB(200, 230, 255));
+        }
+    }
     disc((int)w[J_HF].x, (int)w[J_HF].y, (int)(4.4f * s), hand);
 }
 
@@ -510,27 +639,31 @@ static void draw_effects(void)
     }
 }
 
-static void health_bar(int x, int hp, float lag, bool mirror)
+static void health_bar(int x, int hp, int maxhp, float lag, bool mirror)
 {
-    const int y = 8, w = 170, h = 10;
-    rect(x - 2, y - 2, w + 4, h + 4, BLACK);
-    rect(x, y, w, h, RGB(60, 10, 10));
-    int lw = (int)(w * lag / 100), hw = w * hp / 100;
+    const int y = 8, w = 170, h = 8;
+    rect_dark(x - 1, y - 1, w + 2, h + 2, 200);
+    int lw = (int)(w * lag / maxhp), hw = w * hp / maxhp;
+    uint16_t c = hp * 4 < maxhp ? RGB(240, 70, 50) : RGB(250, 215, 50);
     if (mirror) {
-        rect(x + w - lw, y, lw, h, RGB(220, 40, 30));
-        rect(x + w - hw, y, hw, h, RGB(250, 220, 40));
-        rect(x + w - hw, y, hw, 2, RGB(255, 250, 170));
+        rect(x + w - lw, y, lw, h, RGB(200, 40, 30));
+        rect(x + w - hw, y, hw, h, c);
     } else {
-        rect(x, y, lw, h, RGB(220, 40, 30));
-        rect(x, y, hw, h, RGB(250, 220, 40));
-        rect(x, y, hw, 2, RGB(255, 250, 170));
+        rect(x, y, lw, h, RGB(200, 40, 30));
+        rect(x, y, hw, h, c);
     }
+    rect(mirror ? x + w - hw : x, y, hw, 1, RGB(255, 250, 190));
 }
 
 static void hud(int timer)
 {
-    health_bar(10, F[0].hp, F[0].lag, false);
-    health_bar(220, F[1].hp, F[1].lag, true);
+    health_bar(10, F[0].hp, F[0].maxhp, F[0].lag, false);
+    health_bar(220, F[1].hp, F[1].maxhp, F[1].lag, true);
+    char hb[16];
+    snprintf(hb, sizeof hb, "%d", F[0].hp);
+    text(12, 9, hb, 1, BLACK);
+    snprintf(hb, sizeof hb, "%d", F[1].hp);
+    text(388 - text_width(hb, 1), 9, hb, 1, BLACK);
     text_shadow(10, 23, F[0].d->name, 1, WHITE);
     int nw = text_width(F[1].d->name, 1);
     text_shadow(390 - nw, 23, F[1].d->name, 1, WHITE);
@@ -552,21 +685,26 @@ static void hud(int timer)
 
 static void draw_controls(const fighter_t *p)
 {
-    disc_blend(PAD_X, PAD_Y, 44, RGB(30, 30, 50));
-    uint16_t on = RGB(255, 220, 80), off = RGB(220, 220, 230);
-    tri(PAD_X - 38, PAD_Y, PAD_X - 22, PAD_Y - 11, PAD_X - 22, PAD_Y + 11, p->hl ? on : off);
-    tri(PAD_X + 38, PAD_Y, PAD_X + 22, PAD_Y - 11, PAD_X + 22, PAD_Y + 11, p->hr ? on : off);
-    tri(PAD_X, PAD_Y - 38, PAD_X - 11, PAD_Y - 22, PAD_X + 11, PAD_Y - 22, p->hu ? on : off);
-    tri(PAD_X, PAD_Y + 38, PAD_X - 11, PAD_Y + 22, PAD_X + 11, PAD_Y + 22, p->hd ? on : off);
-    static const char *lbl[3] = { "P", "K", "SP" };
-    static const uint16_t col[3] = { RGB(220, 60, 60), RGB(60, 140, 230), RGB(80, 200, 255) };
-    for (int b = 0; b < 3; b++) {
-        bool ready = b < 2 || p->meter >= SPECIAL_COST;
+    disc_blend(PAD_X, PAD_Y, PAD_R + 6, BLACK);
+    ring(PAD_X, PAD_Y, PAD_R + 6, RGB(220, 220, 235));
+    for (int a = 0; a < 4; a++) {
+        float ang = a * 1.5708f;
+        disc_f(PAD_X + cosf(ang) * (PAD_R - 2), PAD_Y + sinf(ang) * (PAD_R - 2), 1.3f, RGB(200, 200, 215));
+    }
+    float kx = PAD_X + s_jx * PAD_R * 0.8f, ky = PAD_Y + s_jy * PAD_R * 0.8f;
+    disc_f(kx, ky, 15, s_jon ? WHITE : RGB(200, 200, 212));
+    disc_f(kx, ky, 11, s_jon ? RGB(255, 220, 80) : RGB(160, 160, 175));
+    static const char *lbl[4] = { "P", "K", "SP", "W" };
+    static const uint16_t col[4] = { RGB(220, 60, 60), RGB(60, 140, 230), RGB(80, 200, 255), RGB(200, 200, 210) };
+    for (int b = 0; b < 4; b++) {
+        if (b == 3 && !p->weapon) continue;
+        bool ready = b != 2 || p->meter >= SPECIAL_COST;
         bool held = s_prev_btn[b];
         disc_blend(BTN[b][0], BTN[b][1], BTN[b][2], ready ? col[b] : RGB(80, 80, 90));
         if (held) disc_blend(BTN[b][0], BTN[b][1], BTN[b][2] - 4, WHITE);
         ring(BTN[b][0], BTN[b][1], BTN[b][2], ready ? WHITE : RGB(120, 120, 130));
         text_center(BTN[b][0], BTN[b][1] - (b < 2 ? 7 : 3), lbl[b], b < 2 ? 2 : 1, WHITE);
+        if (b == 3) text_center(BTN[b][0], BTN[b][1] + 6, p->weapon == W_KATANA ? "200" : "120", 1, RGB(255, 220, 120));
     }
     rect_blend(186, 30, 28, 16, RGB(30, 30, 50));
     rect(195, 34, 3, 9, WHITE);
@@ -681,7 +819,10 @@ static void reset_fighter(fighter_t *f, const fdef_t *d, float x, int face)
     int wins = f->wins;
     float meter = f->meter;
     memset(f, 0, sizeof *f);
-    f->d = d; f->x = x; f->face = face; f->hp = 100; f->lag = 100;
+    f->d = d; f->x = x; f->face = face;
+    f->maxhp = MAXHP + (d == &s_player ? 100 * BS.hp : 0);
+    f->hp = f->maxhp; f->lag = (float)f->maxhp;
+    f->weapon = d == &s_player ? BS.equip : W_NONE;
     f->wins = wins; f->meter = meter;
     f->pose = P_IDLE;
 }
@@ -711,7 +852,7 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
     for (int i = 0; i < 64; i++) if (SP[i].life > 0) { SP[i].x += SP[i].vx; SP[i].y += SP[i].vy; SP[i].vy += 0.15f; SP[i].life--; }
     if (s_star.life > 0) s_star.life--;
     for (int i = 0; i < 2; i++) {
-        F[i].lag -= 0.5f;
+        F[i].lag -= 5.0f;
         if (F[i].lag < F[i].hp) F[i].lag = F[i].hp;
     }
     if (s_hitstop > 0) { s_hitstop--; return; }
@@ -722,7 +863,7 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
         if (*pt >= 95) { *phase = PH_FIGHT; *pt = 0; }
     }
     if (*phase != PH_FIGHT) {     /* no control outside the fight */
-        for (int i = 0; i < 2; i++) { F[i].hl = F[i].hr = F[i].hu = F[i].hd = false; F[i].bp = F[i].bk = F[i].bs = 0; }
+        for (int i = 0; i < 2; i++) { F[i].hl = F[i].hr = F[i].hu = F[i].hd = false; F[i].bp = F[i].bk = F[i].bs = F[i].bw = 0; }
         if (*phase == PH_KO && *pt < 50 && (*pt & 1)) return;    /* slow motion */
     } else {
         ai_step(&F[1], &F[0]);
@@ -730,6 +871,13 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
     }
     fighter_step(&F[0], &F[1], 0);
     fighter_step(&F[1], &F[0], 1);
+    /* poses follow their targets at a fixed 60 Hz: attacks are keyframed, so follow them closely */
+    for (int i = 0; i < 2; i++) {
+        bool guard = (F[i].st <= ST_CROUCH) && holding_back(&F[i]) && threatened(&F[i], 1 - i);
+        pose_t tp = target_pose(&F[i], guard);
+        float k = (F[i].st >= ST_PUNCH && F[i].st <= ST_SLASH) ? 0.7f : F[i].st == ST_HIT ? 0.55f : 0.3f;
+        for (int j = 0; j < 9; j++) F[i].pose.a[j] += (tp.a[j] - F[i].pose.a[j]) * k;
+    }
 
     /* keep the bodies apart */
     float mind = 14 * (F[0].d->scale + F[1].d->scale), dx = F[1].x - F[0].x;
@@ -767,7 +915,7 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
         hurtbox(&F[1 - i], &x0, &y0, &x1, &y1);
         if (p->x >= x0 - 6 && p->x <= x1 + 6 && p->y >= y0 && p->y <= y1) {
             p->on = false;
-            hit(&F[i], &F[1 - i], 12, H_HIGH, false, p->x, p->y, true, p->dir);
+            hit(&F[i], &F[1 - i], 120, H_HIGH, false, p->x, p->y, true, p->dir);
         }
         if (p->x < -20 || p->x > SCR_W + 20) p->on = false;
     }
@@ -804,12 +952,6 @@ static void draw_scene(int phase, int pt, int timer, int round, int ko_kind)
 {
     blit(s_bg);
     /* draw the fighter that is behind (lower y / down) first */
-    for (int i = 0; i < 2; i++) {
-        bool guard = (F[i].st <= ST_CROUCH) && holding_back(&F[i]) && threatened(&F[i], 1 - i);
-        pose_t tp = target_pose(&F[i], guard);
-        float k = (F[i].st >= ST_PUNCH && F[i].st <= ST_SPECIAL) || F[i].st == ST_HIT ? 0.6f : 0.35f;
-        for (int j = 0; j < 9; j++) F[i].pose.a[j] += (tp.a[j] - F[i].pose.a[j]) * k;
-    }
     int order = (F[0].st == ST_DOWN) ? 0 : 1;
     draw_fighter(&F[order], 1);
     draw_fighter(&F[1 - order], 1);
@@ -850,7 +992,7 @@ static int fight_match(int oi)
     memset(F, 0, sizeof F);
     F[0].meter = F[1].meter = 30;
     for (int round = 1; round <= 5; round++) {
-        reset_fighter(&F[0], &FIGHTERS[0], 110, 1);
+        reset_fighter(&F[0], &s_player, 110, 1);
         reset_fighter(&F[1], opp, 290, -1);
         memset(PR, 0, sizeof PR);
         memset(SP, 0, sizeof SP);
@@ -876,7 +1018,7 @@ static int fight_match(int oi)
             draw_scene(phase, pt, timer, round, ko_kind);
             plat_present();
         }
-        if (F[0].hp > F[1].hp) F[0].wins++;
+        if (F[0].hp > F[1].hp) { F[0].wins++; award(40); }
         else if (F[1].hp > F[0].hp) F[1].wins++;
         if (F[0].wins >= 2) return 1;
         if (F[1].wins >= 2) return 0;
@@ -889,6 +1031,7 @@ static void portrait(const fdef_t *d, int x, int st, float mult)
 {
     fighter_t f = { 0 };
     f.d = d; f.x = x; f.face = x < SCR_W / 2 ? 1 : -1; f.st = st;
+    f.weapon = d == &s_player ? BS.equip : W_NONE;
     f.pose = target_pose(&f, false);
     draw_fighter(&f, mult);
 }
@@ -911,13 +1054,77 @@ static void title_bg(void)
     else gfx_clear(RGB(30, 8, 20));
 }
 
+static void shop_screen(void)
+{
+    static const char *NM[] = { "HEALTH", "POWER", "SPEED", "KI FOCUS", "KNIFE", "KATANA" };
+    static const char *DS[] = { "+100 MAX HEALTH", "+8% DAMAGE", "+6% MOVE SPEED", "+25% KI METER GAIN",
+                                "120 DAMAGE SLASH", "200 DAMAGE SLASH, KNOCKS DOWN" };
+    while (true) {
+        input_update();
+        title_bg();
+        s_frame++;
+        build_player();
+        portrait(&s_player, 62, ST_IDLE, 1.3f);
+        text_center(SCR_W / 2, 8, "DOJO SHOP", 2, RGB(255, 200, 40));
+        char b[48];
+        snprintf(b, sizeof b, "COINS %d", (int)BS.coins);
+        text_center(62, 30, b, 1, RGB(255, 220, 120));
+        static const char *BELTN[7] = { "WHITE", "YELLOW", "ORANGE", "GREEN", "BLUE", "BROWN", "BLACK" };
+        snprintf(b, sizeof b, "%s BELT", BELTN[bs_rank()]);
+        text_center(62, 42, b, 1, WHITE);
+        int lv[6] = { BS.hp, BS.pw, BS.sp, BS.ki, BS.knife, BS.katana };
+        int mx[6] = { 5, 5, 3, 3, 1, 1 };
+        int cost[6] = { 200 * (BS.hp + 1), 250 * (BS.pw + 1), 300 * (BS.sp + 1), 250 * (BS.ki + 1), 600, 1500 };
+        for (int i = 0; i < 6; i++) {
+            int y = 32 + i * 28;
+            rect_dark(126, y, 266, 25, 150);
+            text(132, y + 4, NM[i], 1, WHITE);
+            text(132, y + 14, DS[i], 1, RGB(170, 170, 190));
+            for (int k = 0; k < mx[i] && i < 4; k++) rect(214 + k * 8, y + 4, 6, 6, k < lv[i] ? RGB(255, 200, 40) : RGB(60, 60, 75));
+            bool maxed = lv[i] >= mx[i], locked = i == 5 && !BS.knife;
+            uint16_t c = maxed ? RGB(60, 120, 70) : locked ? RGB(70, 70, 80) : BS.coins >= cost[i] ? RGB(200, 140, 30) : RGB(90, 60, 50);
+            round_rect(326, y + 3, 62, 19, 6, c);
+            if (maxed) snprintf(b, sizeof b, i >= 4 ? "OWNED" : "MAX");
+            else if (locked) snprintf(b, sizeof b, "KNIFE 1ST");
+            else snprintf(b, sizeof b, "%d", cost[i]);
+            text_center(357, y + 9, b, 1, WHITE);
+            if (!maxed && !locked && BS.coins >= cost[i] && tap_in(326, y + 1, 62, 23)) {
+                BS.coins -= cost[i];
+                switch (i) {
+                case 0: BS.hp++; break;
+                case 1: BS.pw++; break;
+                case 2: BS.sp++; break;
+                case 3: BS.ki++; break;
+                case 4: BS.knife = 1; BS.equip = W_KNIFE; break;
+                case 5: BS.katana = 1; BS.equip = W_KATANA; break;
+                }
+                bs_save();
+                snd_play(900, 1800, 160, 0, 0.5f);
+            }
+        }
+        /* equipped weapon */
+        rect_dark(126, 202, 266, 30, 150);
+        text(132, 213, "WEAPON", 1, WHITE);
+        for (int k = 0; k < 3; k++) {
+            bool own = k == 0 || (k == 1 && BS.knife) || (k == 2 && BS.katana);
+            round_rect(190 + k * 66, 207, 60, 20, 6, BS.equip == k ? RGB(60, 130, 230) : own ? RGB(60, 64, 80) : RGB(35, 35, 45));
+            text_center(220 + k * 66, 213, WEAPON_NAME[k], 1, own ? WHITE : RGB(100, 100, 110));
+            if (own && tap_in(190 + k * 66, 205, 60, 24)) { BS.equip = k; bs_save(); }
+        }
+        round_rect(6, 210, 80, 24, 6, RGB(200, 60, 60));
+        text_center(46, 218, "BACK", 1, WHITE);
+        plat_present();
+        if (tap_in(0, 204, 92, 36)) return;
+    }
+}
+
 static int title_screen(int best)
 {
     while (true) {
         input_update();
         title_bg();
         s_frame++;
-        portrait(&FIGHTERS[0], 70, ST_IDLE, 1.25f);
+        portrait(&s_player, 70, ST_IDLE, 1.25f);
         portrait(&FIGHTERS[4], 330, ST_IDLE, 1.25f);
         text_center(SCR_W / 2 + 3, 33, "BRAWLERS", 5, BLACK);
         text_center(SCR_W / 2, 30, "BRAWLERS", 5, RGB(255, 200, 40));
@@ -929,13 +1136,29 @@ static int title_screen(int best)
             sprintf(buf, best > NUM_OPP ? "CHAMPION!" : "BEST: STAGE %d", best);
             text_center(SCR_W / 2, 160, buf, 1, RGB(255, 220, 120));
         }
-        text_center(SCR_W / 2, 186, "D-PAD: MOVE  HOLD BACK: BLOCK", 1, RGB(200, 190, 210));
-        text_center(SCR_W / 2, 198, "P PUNCH  K KICK  DOWN+K SWEEP", 1, RGB(200, 190, 210));
+        text_center(SCR_W / 2, 186, "STICK: MOVE  HOLD BACK: BLOCK", 1, RGB(200, 190, 210));
+        text_center(SCR_W / 2, 198, "P PUNCH  K KICK  DOWN+K SWEEP  W WEAPON", 1, RGB(200, 190, 210));
         text_center(SCR_W / 2, 210, "SP: KI BLAST (USES BLUE METER)", 1, RGB(200, 190, 210));
         round_rect(6, 6, 56, 24, 6, RGB(200, 60, 60));
         text_center(34, 14, "BACK", 1, WHITE);
+        round_rect(6, 36, 112, 22, 6, RGB(60, 70, 120));
+        snprintf(buf, sizeof buf, "< %s >", s_player.name);
+        text_center(62, 43, buf, 1, WHITE);
+        text_center(62, 62, s_player.title, 1, RGB(200, 190, 210));
+        round_rect(318, 6, 76, 24, 6, RGB(200, 150, 30));
+        text_center(356, 14, "DOJO SHOP", 1, WHITE);
+        snprintf(buf, sizeof buf, "COINS %d", (int)BS.coins);
+        text_center(356, 34, buf, 1, RGB(255, 220, 120));
         plat_present();
         if (tap_in(0, 0, 70, 36)) return -1;
+        if (tap_in(312, 0, 88, 36)) { shop_screen(); continue; }
+        if (tap_in(0, 34, 124, 30)) {                  /* choose KAI or HAIDER */
+            s_pick = s_pick == F_HAIDER ? 0 : F_HAIDER;
+            plat_save("brwl_pick", &s_pick, sizeof s_pick);
+            build_player();
+            snd_play(700, 900, 60, 0, 0.4f);
+            continue;
+        }
         int x, y;
         if (tap(&x, &y)) { snd_play(400, 1200, 200, 0, 0.5f); return 0; }
     }
@@ -951,7 +1174,7 @@ static void versus_screen(int oi)
         uint32_t e = plat_ms() - t0;
         title_bg();
         float slide = e < 400 ? (400 - e) / 400.0f : 0;
-        portrait(&FIGHTERS[0], (int)(90 - slide * 150), ST_IDLE, 1.4f);
+        portrait(&s_player, (int)(90 - slide * 150), ST_IDLE, 1.4f);
         portrait(&FIGHTERS[oi], (int)(310 + slide * 150), ST_IDLE, 1.4f);
         char buf[32];
         sprintf(buf, "STAGE %d / %d", oi, NUM_OPP);
@@ -961,8 +1184,8 @@ static void versus_screen(int oi)
             text_center(SCR_W / 2 + 3, 93, "VS", 6, BLACK);
             text_center(SCR_W / 2, 90, "VS", 6, RGB(255, 70, 40));
         }
-        text_center(90, 200, FIGHTERS[0].name, 2, WHITE);
-        text_center(90, 220, FIGHTERS[0].title, 1, RGB(200, 190, 210));
+        text_center(90, 200, s_player.name, 2, WHITE);
+        text_center(90, 220, s_player.title, 1, RGB(200, 190, 210));
         text_center(310, 200, FIGHTERS[oi].name, 2, WHITE);
         text_center(310, 220, FIGHTERS[oi].title, 1, RGB(200, 190, 210));
         plat_present();
@@ -980,7 +1203,7 @@ static bool continue_screen(void)
         if (left < 0) return false;
         title_bg();
         fighter_t f = { 0 };
-        f.d = &FIGHTERS[0]; f.x = 200; f.face = 1; f.st = ST_DOWN;
+        f.d = &s_player; f.x = 200; f.face = 1; f.st = ST_DOWN;
         f.pose = P_DOWN;
         draw_fighter(&f, 1.2f);
         text_center(SCR_W / 2, 30, "CONTINUE?", 4, WHITE);
@@ -1006,10 +1229,12 @@ static void champion_screen(void)
         input_update();
         s_frame++;
         title_bg();
-        portrait(&FIGHTERS[0], 200, ST_WIN, 1.6f);
+        portrait(&s_player, 200, ST_WIN, 1.6f);
         text_center(SCR_W / 2 + 3, 23, "CHAMPION!", 5, BLACK);
         text_center(SCR_W / 2, 20, "CHAMPION!", 5, RGB(255, 210, 40));
-        text_center(SCR_W / 2, 210, "KAI HAS CONQUERED EVERY STAGE", 1, WHITE);
+        char msg[48];
+        snprintf(msg, sizeof msg, "%s HAS CONQUERED EVERY STAGE", s_player.name);
+        text_center(SCR_W / 2, 210, msg, 1, WHITE);
         plat_present();
         if (plat_ms() - t0 > 1500 && tap(NULL, NULL)) return;
     }
@@ -1021,6 +1246,9 @@ void fighter_run(void)
     if (!s_bg) return;
     int best = 0;
     plat_load("brawl_best", &best, sizeof best);
+    bs_load();
+    if (!plat_load("brwl_pick", &s_pick, sizeof s_pick) || (s_pick != 0 && s_pick != F_HAIDER)) s_pick = 0;
+    build_player();
     while (true) {
         if (title_screen(best) < 0) return;
         int oi = 1;
@@ -1029,12 +1257,13 @@ void fighter_run(void)
             int r = fight_match(oi);
             if (r < 0) break;
             if (r == 1) {
+                award(150 + oi * 75);
                 oi++;
                 if (oi > best) { best = oi; plat_save("brawl_best", &best, sizeof best); }
                 continue;
             }
             if (!continue_screen()) break;
         }
-        if (oi > NUM_OPP) champion_screen();
+        if (oi > NUM_OPP) { award(600); champion_screen(); }
     }
 }

@@ -10,6 +10,7 @@ void td_selftest(bool full);   /* td.c - serial "X" / "XF" self-test */
 void ttt_run(void);  /* ttt.c */
 void fighter_run(void); /* fighter.c */
 void cricket_run(void); /* cricket.c */
+void chess_run(void);   /* chess.c */
 
 #define ICON 64
 
@@ -112,6 +113,30 @@ static void icon_cricket(int x, int y, uint32_t t)
     disc(x + 40 + (int)(k * 14), y + 30 - (int)(sinf(k * 3.14159f) * 18), 3, RGB(210, 30, 30));
 }
 
+static void icon_chess(int x, int y, uint32_t t)
+{
+    icon_frame(x, y, RGB(70, 80, 100), RGB(25, 28, 40));
+    for (int r = 0; r < 4; r++) for (int f = 0; f < 4; f++)
+        rect(x + 8 + f * 12, y + 26 + r * 8, 12, 8, ((r + f) & 1) ? RGB(176, 128, 92) : RGB(238, 216, 180));
+    /* a knight that hops */
+    float k = sinf(t * 0.004f);
+    int kx = x + 22, ky = y + 30 - (int)(fabsf(k) * 6);
+    ellipse_f(kx, ky + 2, 8, 2.5f, RGB(20, 20, 24));
+    tri(kx - 7, ky, kx + 7, ky, kx + 1, ky - 11, RGB(20, 20, 24));
+    tri(kx - 5, ky - 1, kx + 5, ky - 1, kx + 3, ky - 19, RGB(20, 20, 24));
+    tri(kx + 4, ky - 18, kx - 9, ky - 11, kx - 7, ky - 8, RGB(20, 20, 24));
+    disc_f(kx - 1, ky - 15, 4.5f, RGB(20, 20, 24));
+    tri(kx + 1, ky - 16, kx + 5, ky - 22, kx + 5.5f, ky - 15, RGB(20, 20, 24));
+    /* white king */
+    int qx = x + 46, qy = y + 30;
+    ellipse_f(qx, qy + 2, 8, 2.5f, RGB(40, 34, 30));
+    ellipse_f(qx, qy + 2, 7, 1.8f, RGB(246, 240, 226));
+    tri(qx - 6, qy, qx + 6, qy, qx, qy - 10, RGB(246, 240, 226));
+    ellipse_f(qx, qy - 11, 5.5f, 4.2f, RGB(246, 240, 226));
+    thick_line(qx, qy - 15, qx, qy - 21, 2, RGB(246, 240, 226));
+    thick_line(qx - 3, qy - 18.5f, qx + 3, qy - 18.5f, 2, RGB(246, 240, 226));
+}
+
 static void icon_settings(int x, int y, uint32_t t)
 {
     icon_frame(x, y, RGB(110, 115, 130), RGB(60, 62, 75));
@@ -130,30 +155,43 @@ static uint16_t *s_wall;
 
 static void build_wallpaper(void)
 {
-    uint16_t *buf = malloc(SCR_W * SCR_H * sizeof(uint16_t));   /* large: lands in PSRAM */
+    /* drawn at the panel's native resolution (the launcher runs in hi-res mode) */
+    uint16_t *buf = s_wall ? s_wall : malloc((size_t)g_gw * g_gh * sizeof(uint16_t));   /* large: lands in PSRAM */
+    if (!buf) return;
     s_wall = buf;
     uint16_t *save = g_scr;
     g_scr = buf;
-    for (int y = 0; y < SCR_H; y++) {
-        for (int x = 0; x < SCR_W; x++) {
-            float t = (float)y / SCR_H;
-            float glow = expf(-(((x - 300) * (x - 300)) + (y - 60) * (y - 60)) / 9000.0f);
+    float gs = (float)g_gs;
+    for (int y = 0; y < g_gh; y++) {
+        for (int x = 0; x < g_gw; x++) {
+            float lx = x / gs, ly = y / gs;
+            float t = ly / SCR_H;
+            float glow = expf(-(((lx - 300) * (lx - 300)) + (ly - 60) * (ly - 60)) / 9000.0f);
             uint16_t c = lerp565(RGB(30, 20, 70), RGB(10, 40, 70), t);
             c = lerp565(c, RGB(200, 80, 160), glow * 0.6f);
-            buf[y * SCR_W + x] = c;
+            buf[y * g_gw + x] = c;
         }
     }
+    /* stars */
+    srand(77);
+    for (int i = 0; i < 70; i++) disc_f(rand() % SCR_W, rand() % 110, 0.4f + (rand() % 10) / 12.0f, RGB(220, 210, 255));
+    disc_blend(300, 60, 26, RGB(255, 140, 200));                      /* sun */
+    disc_f(300, 60, 18, RGB(255, 190, 120));
+    for (int k = 0; k < 5; k++) rect(280, 62 + k * 4, 40, 1 + k / 2, lerp565(RGB(30, 20, 70), RGB(200, 80, 160), 0.6f));
     /* perspective grid floor */
     for (int i = 0; i < 12; i++) {
         float z = 1.0f + i * i * 0.35f;
         int y = 150 + (int)(90 / z * 1.0f);
         if (y < SCR_H) hspan(y, 0, SCR_W, RGB(120, 60, 180));
     }
-    for (int i = -12; i <= 12; i++) line(200 + i * 8, 150, 200 + i * 60, 240, RGB(100, 50, 160));
+    for (int i = -12; i <= 12; i++) thick_line(200 + i * 8, 150, 200 + i * 60, 240, 0.6f, RGB(100, 50, 160));
     /* mountains */
-    for (int x = 0; x < SCR_W; x++) {
-        int h = (int)(26 + 14 * sinf(x * 0.03f) + 9 * sinf(x * 0.071f + 1));
-        for (int y = 150 - h; y < 150; y++) buf[y * SCR_W + x] = lerp565(RGB(40, 20, 80), RGB(90, 40, 140), (150.0f - y) / 40.0f);
+    for (int x = 0; x < g_gw; x++) {
+        float lx = x / gs;
+        float h = (26 + 14 * sinf(lx * 0.03f) + 9 * sinf(lx * 0.071f + 1)) * gs;
+        for (int y = (int)(150 * gs - h); y < (int)(150 * gs); y++)
+            buf[y * g_gw + x] = lerp565(RGB(40, 20, 80), RGB(90, 40, 140), (150.0f * gs - y) / (40.0f * gs));
+        buf[(int)(150 * gs - h) * g_gw + x] = RGB(170, 90, 220);           /* rim light */
     }
     g_scr = save;
 }
@@ -165,7 +203,7 @@ typedef struct {
     int id;
 } app_t;
 
-enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET };
+enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET, APP_CHESS };
 
 static void status_bar(void)
 {
@@ -210,8 +248,8 @@ static void settings_screen(void)
         rect(124, 111, snd_get_volume() * 152 / 100, 4, RGB(255, 220, 60));
 
         round_rect(60, 140, 280, 46, 8, RGB(40, 40, 70));
-        text(76, 150, "GAMES: TOWER, BRAWLERS '87,", 1, RGB(200, 200, 220));
-        text(76, 164, "TIC TAC TOE. BACK/PAUSE = DESKTOP", 1, RGB(200, 200, 220));
+        text(76, 150, "GAMES: TOWER, CRICKET, BRAWLERS '87,", 1, RGB(200, 200, 220));
+        text(76, 164, "CHESS, TIC TAC TOE. BACK = DESKTOP", 1, RGB(200, 200, 220));
 
         round_rect(90, 200, 100, 28, 8, RGB(60, 140, 200));
         text_center(140, 210, "TEST", 2, WHITE);
@@ -236,12 +274,14 @@ static void settings_screen(void)
 
 void app_run(void)
 {
+    plat_set_hires(true);
     build_wallpaper();
-    app_t apps[5];
+    app_t apps[6];
     int n = 0;
     apps[n++] = (app_t){ "TOWER", icon_td, APP_TD };
     apps[n++] = (app_t){ "CRICKET", icon_cricket, APP_CRICKET };
     apps[n++] = (app_t){ "BRAWLERS", icon_fight, APP_FIGHT };
+    apps[n++] = (app_t){ "CHESS", icon_chess, APP_CHESS };
     apps[n++] = (app_t){ "TIC TAC TOE", icon_ttt, APP_TTT };
     apps[n++] = (app_t){ "SETTINGS", icon_settings, APP_SETTINGS };
 
@@ -252,21 +292,25 @@ void app_run(void)
         uint32_t t = plat_ms();
         blit(s_wall);
         status_bar();
-        text_shadow(20, 26, "GAMES", 2, WHITE);
 
-        int gap = 76, x0 = 16;
+        /* two rows: 4 + 2, centred */
+        int ax[6], ay[6];
         for (int i = 0; i < n; i++) {
-            int x = x0 + i * gap, y = 52;
-            apps[i].draw(x, y, t);
-            text_center(x + ICON / 2, y + ICON + 8, apps[i].name, 1, WHITE);
+            int row = i / 4, inrow = row ? n - 4 : 4, col = i % 4;
+            ax[i] = (SCR_W - (inrow * ICON + (inrow - 1) * 30)) / 2 + col * (ICON + 30);
+            ay[i] = row ? 132 : 30;
         }
-        text_center(SCR_W / 2, SCR_H - 16, "TAP AN ICON TO PLAY", 1, RGB(200, 180, 255));
+        for (int i = 0; i < n; i++) {
+            apps[i].draw(ax[i], ay[i], t);
+            text_shadow(ax[i] + ICON / 2 - text_width(apps[i].name, 1) / 2, ay[i] + ICON + 7, apps[i].name, 1, WHITE);
+        }
         plat_present();
 
         for (int i = 0; i < n; i++) {
-            int x = x0 + i * gap, y = 52;
-            if (!tap_in(x - 8, y - 8, ICON + 16, ICON + 26)) continue;
+            if (!tap_in(ax[i] - 12, ay[i] - 8, ICON + 24, ICON + 24)) continue;
             snd_play(600, 1200, 120, 0, 0.5f);
+            bool lowres = apps[i].id == APP_FIGHT || apps[i].id == APP_TTT;
+            if (lowres) plat_set_hires(false);
             switch (apps[i].id) {
             case APP_FIGHT:
                 fighter_run();
@@ -280,10 +324,14 @@ void app_run(void)
             case APP_CRICKET:
                 cricket_run();
                 break;
+            case APP_CHESS:
+                chess_run();
+                break;
             case APP_SETTINGS:
                 settings_screen();
                 break;
             }
+            plat_set_hires(true);     /* the hi-res games drop back to 400x240 on exit */
         }
     }
 }

@@ -39,6 +39,7 @@ All of the following was built, flashed and tested on the real board, except the
 - A retro synthwave desktop with a game icon for each app, a status bar (volume, uptime) and a settings page.
 - Games draw to a 400×240 RGB565 screen that is scaled 2× and rotated onto the panel. It runs at about **60 fps**.
 - Multi-touch input, a small sound synthesiser (tones and noise through the ES8311), and save data in NVS.
+- **Hi-res desktop** (built, not yet checked on the board): the launcher now renders at the panel's native 800×480 with a starry synthwave wallpaper, and lays six games out in two rows (TOWER, CRICKET, BRAWLERS, CHESS / TIC TAC TOE, SETTINGS).
 
 ### TOWER: *Iron Bastion* (tower defense)
 - **12 levels** on 6 maps: Green Meadow, Twin Bends, Serpent Vale, Long Road, Frost Pass and The Spiral.
@@ -107,6 +108,9 @@ Built with zero warnings and flashed to the board; the on-board self-test passes
 - Save format unchanged in size (48 bytes): tank level, trap level and turret ranks use the save's spare bytes, so existing saves load as they are.
 - All new numbers are `#define`s in `main/td_data.h`.
 
+#### Options menu (built, not yet checked on the board)
+- **OPTIONS** on the world map: difficulty, sound effects on/off, starting speed X1/X2, first wave on tap or automatic, enemy health bars (when hurt / always / off) and the break between waves (12 / 6 / 3 s). Saved with the game.
+
 #### Polish update
 
 ![Upgraded towers: level 2 blue pennants, level 3 gold trim and red banner](docs/tower_upgrades.png)
@@ -124,8 +128,34 @@ An original cricket game built around the classic mobile-cricket feel: a TV-styl
 - **Batting:** joystick = where you want to hit it; **HIT** (along the ground), **LOFT** (in the air), **DEF** (block). Timing decides power: PERFECT / EARLY / LATE / TOO EARLY / TOO LATE. Early shots go round to the leg side, late ones squirt to the off side. Playing across the line, mistimed shots, bouncers and mystery spin bring edges, which keepers and slips can catch.
 - **Bowling:** joystick moves the pitch marker (yorker to bouncer, any line); choose **INSWINGER / OUTSWINGER / CUTTER** for pace or **OFF SPIN / LEG SPIN / DOOSRA / GOOGLY** for spin; stop the pace needle in the green. The red zone is a **no-ball** and the next ball is a **free hit**. Bowlers bowl their stock ball best; variations they rarely bowl are less accurate.
 - **Dismissals:** bowled (stumps and bails fly), LBW (pitched outside leg is not out), caught (in the deep, keeper, slips; catches can be dropped), run out (fielders throw to the end where a runner is in danger).
-- **Field editor:** drag the 9 fielders anywhere; presets ATTACK / BALANCED / DEFENSIVE / SPIN; SAVE keeps your own field. The **FIELD** button changes it between balls while you bowl. The CPU captain sets fields for powerplay, spin and the death overs.
+- **Field editor:** drag the 9 fielders anywhere; presets ATTACK / BALANCED / DEFENSIVE / SPIN; SAVE keeps your own field. Tap the mini-map to change it between balls while you bowl. The CPU captain sets fields for powerplay, spin and the death overs.
 - **Match setup:** 1/2/3/5/10/20/50 overs, EASY / MEDIUM / HARD, GREEN (swing and bounce) / DRY (big turn) / FLAT (batting) pitches, tap-to-run or auto running, pitch spot on/off, the toss, bowler selection each over (max overs per bowler), powerplay, required run rate panel, innings break and full scorecards.
+
+#### Realism update (flashed; not yet play-tested on the board)
+- **Deliveries as icon buttons:** pace bowlers get INSWING, OUTSWING, OFF CUTTER, LEG CUTTER, SLOWER and STRAIGHT; spinners get their stock ball, variations (doosra, googly, flipper, top-spinner, drifter) and the ARM BALL. Over or round the wicket, left- and right-arm bowlers.
+- **Batting by line and length:** a bouncer can't be driven in the air, yorkers are hard to loft, and the batter can step across the crease with the MOVE buttons. Left- and right-handed batters come from the roster (`Batting_Hand` / `Bowling_Hand` columns).
+- **3D skeleton animation** for batter, bowler, fielders, keeper and umpire; at most 3 fielders chase a ball, and any fielder in reach can stop or catch it (with dives).
+- **Bowling aids:** the aim marker shows from the start of the run-up, a trajectory guide while aiming, and the CPU bowler waits 3 s (or TAP TO BOWL).
+- **One famous ground per nation** with its own boundary size (Lord's, Eden Gardens, SCG, Sylhet International and others), and a separate cricket **SETTINGS** screen (running, pitch marker, movement hint, bowling guide). Compact, flat HUD.
+
+#### Broadcast update (built, not yet checked on the board)
+- **Ball from the hand:** every bowler has his own arm height and width (high-arm quicks, a few low slingers, spinners lower with more loop), and the drawn hand is exactly where the ball leaves from. Over or round the wicket and left or right arm set the angle. Stock off and leg breaks drift before they turn, and spinners turn less when they bowl quicker. The CPU bowler picks a length for his type and aims so the ball arrives on the right line for a right- or left-handed batter.
+- **Real ground sizes:** the field view and mini-map use one scale for every ground, so Eden Park looks short straight and the VRA Ground looks small. The 30-yard circle has its real shape (two semicircles joined by straight lines), and deep fielders move out or in with each boundary.
+- **Top-down field editor:** a fielding chart of the actual ground (its shape, pitch, circle and named positions) with a side panel showing the ground size, fielders outside the circle against the powerplay limit, a right- or left-hand batter toggle that mirrors the field, presets, SAVE and DONE. Tap the **mini-map** while bowling to open it; the FIELD button is gone.
+- **Pitch and stadium:** grassy, dry and cracked, or hard and shiny pitches with worn ends and footmarks; mown outfield stripes with worn run-ups; LED boards, black sightscreens at both ends, and floodlight towers in the field view.
+- **Players:** outlined, tapered limbs with a lit edge, knee rolls on the pads, helmets with a peak and grille, team-trim shoulders, the bowler's shirt number on his back, and sun-angled shadows.
+- **Camera and effects:** a closer TV camera that eases in on the batter during the run-up, a ball trail and spinning seam, and dust where the ball pitches (most on dry pitches).
+- **Ball-tracking replay** after LBW appeals and close calls: the real path, the projection on to the stumps, and PITCHING / IMPACT / WICKETS verdicts, including umpire's call.
+
+#### Match rules update (built, not yet checked on the board)
+- **In-match menu:** the pause menu has **SCORECARD** (batting and bowling cards, both innings in the chase, the target, and the rules in force) and **SETTINGS**. Tapping the score strip between balls also opens the scorecard.
+- **Fielding restrictions:** at most 2 fielders outside the 30-yard circle in the powerplay, 4 in the middle overs of a 50-over game, 5 otherwise, and no more than 2 behind square on the leg side. The field editor shows both counts; an illegal field is corrected when you press DONE, and the CPU captain's fields obey the same rules.
+- **Pitches redrawn from real ones:** GREEN is a mottled live-grass strip with straw patches, DRY is baked brown cracked into plates with dusty patches, FLAT is bare, smooth sandy earth; all fade into the outfield at the edges. Green bounces most (and quicks hit the deck harder), dry turns most and bounces unevenly.
+- **RUN and CANCEL RUN:** CANCEL turns the batsmen back at any point before they reach the far end; RUN again changes your mind back.
+- **A smarter CPU captain when you bat:** every over he picks a bowling plan (outside off, attack the stumps, short ball, wide yorkers, or flight-and-turn / tie-him-down for spinners), sets the field to match and bowls to it most of the time. He avoids repeating himself, favours plans that have cost few runs, notes where you score and moves a fielder there (onto the rope after boundaries), and re-sets the field straight after a four or six. The plan shows at the top as the over starts.
+- **Field view = field editor:** the running and fielding view is now the same straight-down chart as the editor, at the same scale, so each ground's shape and size match exactly in both. Players there get fine outlines, and the ball leaves a trail, casts a shadow and grows as it climbs.
+- **Animations:** the bowling arm now turns over like a real windmill (gather at the chin, down and back, over the top to this bowler's own release point, then down across the body); batters tap the bat while waiting and make a back-and-across trigger movement; the keeper's gloves go to the ball; fielders dive, land and get up, and throw with a follow-through.
+- **Bowling restrictions:** one bouncer per over in games of up to 20 overs, two in longer games, and the next one is called a no-ball (a counter shows while you aim). The overs quota per bowler and no two overs in a row are shown when you pick a bowler.
 
 ### BRAWLERS '87 (1-on-1 fighter)
 An original fighting game in the style of late-80s arcade fighters.
@@ -137,7 +167,15 @@ An original fighting game in the style of late-80s arcade fighters.
 - **Moves**: walk, crouch, jump, punch, kick, low sweep (knocks the opponent down), jump kick, blocking (high, low and air rules), and a ki-blast special that costs meter.
 - Each match is best of 3 rounds with a 99-second timer. Announcements include ROUND / FIGHT! / K.O. / TIME / DOUBLE K.O., with hit-stop, sparks and slow motion on the K.O.
 - Also includes a versus screen, a continue countdown, a champion ending and your best stage saved in NVS.
-- **Touch controls**: a virtual D-pad on the left and P / K / SP buttons on the right (pressing several at once works), plus a pause button.
+- **Touch controls**: an analog joystick on the left and P / K / SP buttons on the right (pressing several at once works), plus a pause button.
+- **Dojo shop and weapons** (built, not yet checked on the board): health is now 1000 points. Wins earn coins (40 per round, more per stage, 600 for the title) to buy **HEALTH**, **POWER**, **SPEED** and **KI FOCUS** upgrades, which also move KAI up the belt ranks from white to black. Buy a **KNIFE (120 damage)** or a **KATANA (200 damage, knocks down)** and equip it; the **W** button slashes, and a blocked blade still does a tenth of its damage.
+- **Smoother fighting** (built, not yet checked on the board): attacks have wind-up and recovery keyframes instead of snapping between poses, poses blend at a fixed 60 Hz, recovery is a little shorter, button presses are remembered for 10 frames, a punch or kick that lands can chain into the next attack (up to three hits), and fighters bounce on their knees while idle.
+- **New fighter: HAIDER, "Circuit Breaker"** (built, not yet checked on the board): curly black hair, glasses and a beard, in a black T-shirt and jeans; a little quicker than KAI. Pick KAI or HAIDER on the title screen (saved); the shop upgrades apply to whichever you play.
+
+### CHESS (built, not yet checked on the board)
+- Full rules: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, the 50-move rule and bare-king draws.
+- A built-in alpha-beta engine with six levels: **EASY** (~200), **MEDIUM** (500–700), **HARD** (700–1200), **HARDCORE** (1200–1500), **PRO** (1500–2000) and **MASTER** (2000+). Each level is a target set by search depth, random error and occasional blunders, not a measured rating.
+- Play white, black or random; tap a piece to see its legal moves; NEW, UNDO, FLIP and captured-piece trays. Drawn at the native 800×480 on a green-and-cream board, with smooth outlined pieces (anti-aliased sprites rendered by `tools/gen_chess_pieces.py` into `main/chess_pieces.h`), last-move and check highlights, and sliding moves.
 
 ### TIC TAC TOE
 - Play against the CPU on **Easy** (makes random mistakes) or **Hard** (minimax, can't be beaten), or 2 players on one screen.
@@ -258,9 +296,12 @@ main/
   cricket.c     Touch Cricket
   cricket_roster.h  teams and players (generated by tools/gen_roster.py)
   fighter.c     BRAWLERS '87
+  chess.c       CHESS (rules and engine)
+  chess_pieces.h  piece sprites (generated by tools/gen_chess_pieces.py)
   ttt.c         TIC TAC TOE
   app_switch.c  boot the other app slot
-tools/          screenshot capture scripts, cricket roster CSV and generator
+tools/          screenshot capture scripts, cricket roster CSV and generator, chess piece generator
+BACKLOG.md      requested features not built yet
 docs/           screenshots
 ```
 

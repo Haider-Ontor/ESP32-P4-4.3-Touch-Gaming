@@ -1,376 +1,376 @@
-ODI_Rank_Reference,Country,Squad_Order,Selection_Group,Player,Playing_Role,Skill_Category,Bowling_Category,Batting_Type,Batting_Ability_100,Bowling_Ability_100,Format_Eligibility,Rating_Note
-1,India,1,ODI,Shubman Gill,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,2,ODI,Rohit Sharma,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,3,ODI,Virat Kohli,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,4,ODI,Shreyas Iyer,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,5,ODI,KL Rahul,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,6,ODI,Rishabh Pant,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,82,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,7,ODI,Hardik Pandya,All-rounder,All-rounder,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,8,ODI,Ravindra Jadeja,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,9,ODI,Axar Patel,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,10,ODI,Kuldeep Yadav,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,11,ODI,Mohammed Siraj,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,12,ODI,Jasprit Bumrah,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,13,ODI,Arshdeep Singh,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,14,ODI,Washington Sundar,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,15,ODI,Prasidh Krishna,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,16,T20I-only,Abhishek Sharma,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,17,T20I-only,Tilak Varma,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,18,T20I-only,Rinku Singh,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,19,T20I-only,Jitesh Sharma,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,20,T20I-only,Varun Chakravarthy,Bowler,Bowler,Leg-spin / wrist-spin,Classic,30,89,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,21,Test-only,Sarfaraz Khan,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,22,Test-only,Devdutt Padikkal,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,23,Test-only,Dhruv Jurel,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,24,Test-only,Akash Deep,Bowler,Bowler,Fast / fast-medium,Classic,29,91,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-1,India,25,Test-only,Harshit Rana,Bowler,Bowler,Fast / fast-medium,Classic,29,91,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,1,ODI,Tom Latham,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,2,ODI,Will Young,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,3,ODI,Rachin Ravindra,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,4,ODI,Kane Williamson,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,5,ODI,Daryl Mitchell,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,6,ODI,Glenn Phillips,All-rounder,All-rounder,Spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,7,ODI,Mark Chapman,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,8,ODI,Michael Bracewell,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,9,ODI,Mitchell Santner,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,10,ODI,Matt Henry,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,11,ODI,Lockie Ferguson,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,12,ODI,Jacob Duffy,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,13,ODI,William O'Rourke,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,14,ODI,Ish Sodhi,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,15,ODI,Ben Sears,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,16,T20I-only,Finn Allen,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,17,T20I-only,Tim Seifert,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,18,T20I-only,Jimmy Neesham,All-rounder,All-rounder,Fast / medium,Power Hitter,80,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,19,T20I-only,Adam Milne,Bowler,Bowler,Fast / fast-medium,Classic,30,91,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,20,T20I-only,Tim Robinson,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,21,Test-only,Ajaz Patel,Bowler,Bowler,Left-arm orthodox,Classic,29,89,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,22,Test-only,Mitchell Hay,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,23,Test-only,Zak Foulkes,All-rounder,All-rounder,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,24,Test-only,Michael Rae,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-2,New Zealand,25,Test-only,Kristian Clarke,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,1,ODI,Temba Bavuma,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,2,ODI,Tony de Zorzi,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,3,ODI,Aiden Markram,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,4,ODI,Rassie van der Dussen,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,5,ODI,Heinrich Klaasen,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,82,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,6,ODI,David Miller,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,7,ODI,Tristan Stubbs,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,8,ODI,Marco Jansen,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,9,ODI,Wiaan Mulder,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,10,ODI,Keshav Maharaj,Bowler,Bowler,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,11,ODI,Kagiso Rabada,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,12,ODI,Lungi Ngidi,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,13,ODI,Anrich Nortje,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,14,ODI,Gerald Coetzee,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,15,ODI,Tabraiz Shamsi,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,16,T20I-only,Reeza Hendricks,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,17,T20I-only,Donovan Ferreira,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,18,T20I-only,Nqaba Peter,Bowler,Bowler,Leg-spin / wrist-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,19,T20I-only,Kwena Maphaka,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,20,T20I-only,Ryan Rickelton,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,21,Test-only,Dane Paterson,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,22,Test-only,Cameron Bosch,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,23,Test-only,Prenelan Subrayen,Bowler,Bowler,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,24,Test-only,Corbin Bosch,All-rounder,All-rounder,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-3,South Africa,25,Test-only,Senuran Muthusamy,All-rounder,All-rounder,Left-arm orthodox,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,1,ODI,Mohammad Rizwan,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,2,ODI,Babar Azam,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,3,ODI,Fakhar Zaman,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,4,ODI,Imam-ul-Haq,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,5,ODI,Saud Shakeel,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,6,ODI,Salman Ali Agha,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,7,ODI,Iftikhar Ahmed,All-rounder,All-rounder,Spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,8,ODI,Tayyab Tahir,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,9,ODI,Mohammad Nawaz,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,10,ODI,Shaheen Shah Afridi,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,11,ODI,Naseem Shah,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,12,ODI,Haris Rauf,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,13,ODI,Abrar Ahmed,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,14,ODI,Haris Sohail,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,15,ODI,Mohammad Wasim Jr,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,16,T20I-only,Saim Ayub,Batter,Batsman,Not a regular bowler,Radical,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,17,T20I-only,Sahibzada Farhan,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,18,T20I-only,Usman Khan,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,19,T20I-only,Abbas Afridi,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,20,T20I-only,Mohammad Haris,Wicketkeeper,Wicketkeeper,Not a regular bowler,Radical,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,21,Test-only,Sajid Khan,Bowler,Bowler,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,22,Test-only,Noman Ali,Bowler,Bowler,Left-arm orthodox,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,23,Test-only,Khurram Shahzad,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,24,Test-only,Mohammad Ali,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-4,Pakistan,25,Test-only,Kamran Ghulam,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,1,ODI,Travis Head,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,2,ODI,Matthew Short,All-rounder,All-rounder,Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,3,ODI,Steve Smith,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,4,ODI,Marnus Labuschagne,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,5,ODI,Josh Inglis,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,6,ODI,Alex Carey,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,7,ODI,Glenn Maxwell,All-rounder,All-rounder,Spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,8,ODI,Marcus Stoinis,All-rounder,All-rounder,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,9,ODI,Cameron Green,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,10,ODI,Mitchell Marsh,All-rounder,All-rounder,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,11,ODI,Pat Cummins,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,12,ODI,Mitchell Starc,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,13,ODI,Josh Hazlewood,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,14,ODI,Adam Zampa,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,15,ODI,Nathan Ellis,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,16,T20I-only,Tim David,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,17,T20I-only,Jake Fraser-McGurk,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,18,T20I-only,Josh Philippe,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,19,T20I-only,Cooper Connolly,All-rounder,All-rounder,Left-arm orthodox,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,20,T20I-only,Xavier Bartlett,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,21,Test-only,Sam Konstas,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,22,Test-only,Nathan McSweeney,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,23,Test-only,Beau Webster,All-rounder,All-rounder,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,24,Test-only,Todd Murphy,Bowler,Bowler,Off-spin,Classic,29,89,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-5,Australia,25,Test-only,Scott Boland,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,1,ODI,Pathum Nissanka,Batter,Batsman,Not a regular bowler,Radical,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,2,ODI,Avishka Fernando,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,3,ODI,Pavan Rathnayake,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,4,ODI,Kusal Mendis,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,5,ODI,Charith Asalanka,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,6,ODI,Kamindu Mendis,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,7,ODI,Janith Liyanage,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,8,ODI,Dasun Shanaka,All-rounder,All-rounder,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,9,ODI,Wanindu Hasaranga,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,10,ODI,Dunith Wellalage,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,11,ODI,Maheesh Theekshana,Bowler,Bowler,Spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,12,ODI,Dushmantha Chameera,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,13,ODI,Asitha Fernando,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,14,ODI,Dilshan Madushanka,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,15,ODI,Eshan Malinga,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,16,T20I-only,Lahiru Udara,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,17,T20I-only,Sineth Jayawardena,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,18,T20I-only,Chamindu Wickramasinghe,All-rounder,All-rounder,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,19,T20I-only,Vijayakanth Viyaskanth,Bowler,Bowler,Leg-spin / wrist-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,20,T20I-only,Nuwan Thushara,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,21,Test-only,Milan Rathnayake,All-rounder,All-rounder,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,22,Test-only,Nishan Peiris,Bowler,Bowler,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,23,Test-only,Pasindu Sooriyabandara,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,24,Test-only,Sonal Dinusha,All-rounder,All-rounder,Left-arm orthodox,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-6,Sri Lanka,25,Test-only,Isitha Wijesundera,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,1,ODI,Jos Buttler,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,82,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,2,ODI,Phil Salt,Batter,Batsman,Not a regular bowler,Radical,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,3,ODI,Ben Duckett,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,4,ODI,Joe Root,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,5,ODI,Harry Brook,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,6,ODI,Liam Livingstone,All-rounder,All-rounder,Spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,7,ODI,Sam Curran,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,8,ODI,Jacob Bethell,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,9,ODI,Jamie Smith,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,10,ODI,Jofra Archer,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,11,ODI,Mark Wood,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,12,ODI,Adil Rashid,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,13,ODI,Reece Topley,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,14,ODI,Brydon Carse,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,15,ODI,Saqib Mahmood,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,16,T20I-only,Tom Banton,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,17,T20I-only,Will Jacks,All-rounder,All-rounder,Off-spin,Power Hitter,80,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,18,T20I-only,Jonny Bairstow,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,19,T20I-only,Chris Jordan,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,20,T20I-only,Luke Wood,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,21,Test-only,Shoaib Bashir,Bowler,Bowler,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,22,Test-only,Josh Tongue,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,23,Test-only,Matthew Potts,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,24,Test-only,Dillon Pennington,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-7,England,25,Test-only,Gus Atkinson,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,1,ODI,Rahmanullah Gurbaz,Wicketkeeper,Wicketkeeper,Not a regular bowler,Radical,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,2,ODI,Ibrahim Zadran,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,3,ODI,Rahmat Shah,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,4,ODI,Hashmatullah Shahidi,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,5,ODI,Azmatullah Omarzai,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,6,ODI,Mohammad Nabi,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,7,ODI,Gulbadin Naib,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,8,ODI,Ikram Alikhil,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,9,ODI,Sediqullah Atal,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,10,ODI,Najibullah Zadran,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,11,ODI,Rashid Khan,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,12,ODI,Mujeeb Ur Rahman,Bowler,Bowler,Off-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,13,ODI,Noor Ahmad,Bowler,Bowler,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,14,ODI,Fazalhaq Farooqi,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,15,ODI,Naveen-ul-Haq,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,16,T20I-only,Hazratullah Zazai,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,17,T20I-only,Darwish Rasooli,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,18,T20I-only,Karim Janat,All-rounder,All-rounder,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,19,T20I-only,Sharfuddin Ashraf,All-rounder,All-rounder,Left-arm orthodox,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,20,T20I-only,Ziaur Rahman Sharifi,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,21,Test-only,Shahidullah Kamal,All-rounder,All-rounder,Left-arm orthodox,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,22,Test-only,Qais Ahmad,Bowler,Bowler,Leg-spin / wrist-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,23,Test-only,Yamin Ahmadzai,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,24,Test-only,Zahir Khan,Bowler,Bowler,Leg-spin / wrist-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-8,Afghanistan,25,Test-only,Ijaz Ahmadzai,All-rounder,All-rounder,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,1,ODI,Shai Hope,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,2,ODI,Brandon King,Batter,Batsman,Not a regular bowler,Radical,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,3,ODI,Evin Lewis,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,4,ODI,Keacy Carty,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,5,ODI,Shimron Hetmyer,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,6,ODI,Rovman Powell,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,7,ODI,Sherfane Rutherford,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,8,ODI,Roston Chase,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,9,ODI,Romario Shepherd,All-rounder,All-rounder,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,10,ODI,Jason Holder,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,11,ODI,Gudakesh Motie,Bowler,Bowler,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,12,ODI,Alzarri Joseph,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,13,ODI,Jayden Seales,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,14,ODI,Shamar Joseph,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,15,ODI,Matthew Forde,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,16,T20I-only,Nicholas Pooran,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,17,T20I-only,Andre Russell,All-rounder,All-rounder,Fast / medium,Power Hitter,80,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,18,T20I-only,Akeal Hosein,Bowler,Bowler,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,19,T20I-only,Johnson Charles,Wicketkeeper,Wicketkeeper,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,20,T20I-only,Obed McCoy,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,21,Test-only,Kraigg Brathwaite,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,22,Test-only,Tagenarine Chanderpaul,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,23,Test-only,Joshua Da Silva,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,24,Test-only,Mikyle Louis,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-9,West Indies,25,Test-only,Alick Athanaze,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,1,ODI,Litton Das,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,2,ODI,Tanzid Hasan,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,3,ODI,Najmul Hossain Shanto,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,4,ODI,Towhid Hridoy,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,5,ODI,Mushfiqur Rahim,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,6,ODI,Mahmudullah,All-rounder,All-rounder,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,7,ODI,Mehidy Hasan Miraz,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,8,ODI,Shakib Al Hasan,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,9,ODI,Soumya Sarkar,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,10,ODI,Jaker Ali,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,11,ODI,Taskin Ahmed,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,12,ODI,Mustafizur Rahman,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,13,ODI,Shoriful Islam,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,14,ODI,Tanzim Hasan Sakib,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,15,ODI,Rishad Hossain,Bowler,Bowler,Off-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,16,T20I-only,Parvez Hossain Emon,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,17,T20I-only,Shamim Hossain,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,18,T20I-only,Mahedi Hasan,All-rounder,All-rounder,Off-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,19,T20I-only,Nasum Ahmed,Bowler,Bowler,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,20,T20I-only,Hasan Mahmud,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,21,Test-only,Shadman Islam,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,22,Test-only,Zakir Hasan,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,23,Test-only,Mahmudul Hasan Joy,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,24,Test-only,Khaled Ahmed,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-10,Bangladesh,25,Test-only,Nahid Rana,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,1,ODI,Sikandar Raza,All-rounder,All-rounder,Spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,2,ODI,Brian Bennett,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,3,ODI,Ryan Burl,All-rounder,All-rounder,Spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,4,ODI,Ben Curran,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,5,ODI,Brad Evans,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,6,ODI,Innocent Kaia,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,7,ODI,Wessly Madhevere,All-rounder,All-rounder,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,8,ODI,Tadiwanashe Marumani,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,9,ODI,Wellington Masakadza,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,10,ODI,Ernest Masuku,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,11,ODI,Blessing Muzarabani,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,12,ODI,Antum Naqvi,All-rounder,All-rounder,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,13,ODI,Newman Nyamhuri,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,14,ODI,Brendan Taylor,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,15,ODI,Tafadzwa Tsiga,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,16,T20I-only,Clive Madande,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,17,T20I-only,Tashinga Musekiwa,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,18,T20I-only,Dion Myers,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,19,T20I-only,Tony Munyonga,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,20,T20I-only,Faraz Akram,All-rounder,All-rounder,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,21,Test-only,Johnathan Campbell,All-rounder,All-rounder,Leg-spin / wrist-spin,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,22,Test-only,Nick Welch,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,23,Test-only,Joylord Gumbie,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,24,Test-only,Tanaka Chivanga,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-11,Zimbabwe,25,Test-only,Richard Ngarava,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,1,ODI,Richie Berrington,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,2,ODI,Matthew Cross,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,3,ODI,George Munsey,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,4,ODI,Brandon McMullen,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,5,ODI,Michael Leask,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,6,ODI,Mark Watt,Bowler,Bowler,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,7,ODI,Chris Sole,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,8,ODI,Safyaan Sharif,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,9,ODI,Brad Wheal,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,10,ODI,Chris Greaves,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,11,ODI,Tom Bruce,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,12,ODI,Jack Jarvis,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,13,ODI,Charlie Tear,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,14,ODI,Finlay McCreath,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,15,ODI,Christopher McBride,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,16,T20I-only,Ollie Hairs,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,17,T20I-only,Michael Jones,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,18,T20I-only,Brad Currie,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,19,T20I-only,Hamza Tahir,Bowler,Bowler,Left-arm orthodox,Classic,30,89,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,20,T20I-only,Jack Davey,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,21,T20I-only,Charlie Cassell,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,22,T20I-only,Gavin Main,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,23,T20I-only,Jasper Davidson,All-rounder,All-rounder,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,24,T20I-only,Zainullah Ihsan,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-12,Scotland,25,T20I-only,Mackenzie Jones,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,1,ODI,Paul Stirling,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,2,ODI,Andrew Balbirnie,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,3,ODI,Harry Tector,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,4,ODI,Lorcan Tucker,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,5,ODI,Curtis Campher,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,6,ODI,George Dockrell,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,7,ODI,Mark Adair,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,8,ODI,Graham Hume,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,9,ODI,Josh Little,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,10,ODI,Barry McCarthy,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,11,ODI,Andy McBrine,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,12,ODI,Matthew Humphreys,Bowler,Bowler,Left-arm orthodox,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,13,ODI,Stephen Doheny,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,14,ODI,Cade Carmichael,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,15,ODI,Tim Tector,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,16,T20I-only,Ross Adair,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,17,T20I-only,Gareth Delany,All-rounder,All-rounder,Leg-spin / wrist-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,18,T20I-only,Neil Rock,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,19,T20I-only,Benjamin Calitz,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,20,T20I-only,Fionn Hand,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,21,Test-only,Peter Moor,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,22,Test-only,Murray Commins,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,23,Test-only,James McCollum,Batter,Batsman,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,24,Test-only,Craig Young,Bowler,Bowler,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-13,Ireland,25,Test-only,Theo van Woerkom,Bowler,Bowler,Left-arm orthodox,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,1,ODI,Scott Edwards,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,2,ODI,Max O'Dowd,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,3,ODI,Vikramjit Singh,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,4,ODI,Wesley Barresi,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,5,ODI,Bas de Leede,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,6,ODI,Colin Ackermann,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,7,ODI,Teja Nidamanuru,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,8,ODI,Logan van Beek,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,9,ODI,Roelof van der Merwe,All-rounder,All-rounder,Spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,10,ODI,Aryan Dutt,Bowler,Bowler,Off-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,11,ODI,Paul van Meekeren,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,12,ODI,Fred Klaassen,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,13,ODI,Vivian Kingma,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,14,ODI,Kyle Klein,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,15,ODI,Saqib Zulfiqar,All-rounder,All-rounder,Leg-spin / wrist-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,16,T20I-only,Michael Levitt,Batter,Batsman,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,17,T20I-only,Noah Croes,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,18,T20I-only,Zach Lion-Cachet,All-rounder,All-rounder,Off-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,19,T20I-only,Timm van der Gugten,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,20,T20I-only,Tim Pringle,Bowler,Bowler,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,21,T20I-only,Sybrand Engelbrecht,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,22,T20I-only,Daniel Doram,Bowler,Bowler,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,23,T20I-only,Ryan Klein,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,24,T20I-only,Shariz Ahmad,Bowler,Bowler,Leg-spin / wrist-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-14,Netherlands,25,T20I-only,Olivier Elenbaas,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,1,ODI,Monank Patel,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,2,ODI,Steven Taylor,All-rounder,All-rounder,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,3,ODI,Aaron Jones,Batter,Batsman,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,4,ODI,Milind Kumar,All-rounder,All-rounder,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,5,ODI,Saiteja Mukkamalla,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,6,ODI,Shayan Jahangir,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,7,ODI,Gajanand Singh,Batter,Batsman,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,8,ODI,Harmeet Singh,All-rounder,All-rounder,Spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,9,ODI,Nosthush Kenjige,Bowler,Bowler,Left-arm orthodox,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,10,ODI,Saurabh Netravalkar,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,11,ODI,Ali Khan,Bowler,Bowler,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,12,ODI,Jasdeep Singh,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,13,ODI,Jessy Singh,Bowler,Bowler,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,14,ODI,Nisarg Patel,Bowler,Bowler,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,15,ODI,Cory Anderson,All-rounder,All-rounder,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,16,T20I-only,Andries Gous,Wicketkeeper,Wicketkeeper,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,17,T20I-only,Sanjay Krishnamurthi,All-rounder,All-rounder,Left-arm orthodox,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,18,T20I-only,Nitish Kumar,Batter,Batsman,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,19,T20I-only,Shadley van Schalkwyk,All-rounder,All-rounder,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,20,T20I-only,Ehsan Adil,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,21,T20I-only,Juanoy Drysdale,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,22,T20I-only,Yasir Mohammad,Bowler,Bowler,Leg-spin / wrist-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,23,T20I-only,Ayan Desai,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,24,T20I-only,Abhishek Paradkar,Bowler,Bowler,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
-15,USA,25,T20I-only,Utkarsh Srivastava,All-rounder,All-rounder,Off-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+﻿ODI_Rank_Reference,Country,Squad_Order,Selection_Group,Player,Playing_Role,Skill_Category,Batting_Hand,Bowling_Hand,Bowling_Category,Batting_Type,Batting_Ability_100,Bowling_Ability_100,Format_Eligibility,Rating_Note
+1,India,1,ODI,Shubman Gill,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,2,ODI,Rohit Sharma,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,3,ODI,Virat Kohli,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,4,ODI,Shreyas Iyer,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,5,ODI,KL Rahul,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,6,ODI,Rishabh Pant,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Power Hitter,82,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,7,ODI,Hardik Pandya,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,8,ODI,Ravindra Jadeja,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,9,ODI,Axar Patel,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,10,ODI,Kuldeep Yadav,Bowler,Bowler,Left-hand,Left-arm,Left-arm wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,11,ODI,Mohammed Siraj,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,12,ODI,Jasprit Bumrah,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,13,ODI,Arshdeep Singh,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,14,ODI,Washington Sundar,All-rounder,All-rounder,Left-hand,Right-arm,Off-spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,15,ODI,Prasidh Krishna,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,16,T20I-only,Abhishek Sharma,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,17,T20I-only,Tilak Varma,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,18,T20I-only,Rinku Singh,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,19,T20I-only,Jitesh Sharma,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,20,T20I-only,Varun Chakravarthy,Bowler,Bowler,Right-hand,Right-arm,Leg-spin / wrist-spin,Classic,30,89,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,21,Test-only,Sarfaraz Khan,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,22,Test-only,Devdutt Padikkal,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,23,Test-only,Dhruv Jurel,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,24,Test-only,Akash Deep,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,91,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+1,India,25,Test-only,Harshit Rana,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,91,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,1,ODI,Tom Latham,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,2,ODI,Will Young,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,3,ODI,Rachin Ravindra,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,4,ODI,Kane Williamson,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,5,ODI,Daryl Mitchell,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,6,ODI,Glenn Phillips,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,7,ODI,Mark Chapman,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,8,ODI,Michael Bracewell,All-rounder,All-rounder,Left-hand,Right-arm,Off-spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,9,ODI,Mitchell Santner,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,10,ODI,Matt Henry,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,11,ODI,Lockie Ferguson,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,12,ODI,Jacob Duffy,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,13,ODI,William O'Rourke,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,14,ODI,Ish Sodhi,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,15,ODI,Ben Sears,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,16,T20I-only,Finn Allen,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,17,T20I-only,Tim Seifert,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,18,T20I-only,Jimmy Neesham,All-rounder,All-rounder,Left-hand,Right-arm,Fast / medium,Power Hitter,80,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,19,T20I-only,Adam Milne,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,91,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,20,T20I-only,Tim Robinson,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,21,Test-only,Ajaz Patel,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,29,89,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,22,Test-only,Mitchell Hay,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,23,Test-only,Zak Foulkes,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,24,Test-only,Michael Rae,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+2,New Zealand,25,Test-only,Kristian Clarke,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,1,ODI,Temba Bavuma,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,2,ODI,Tony de Zorzi,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,3,ODI,Aiden Markram,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,4,ODI,Rassie van der Dussen,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,5,ODI,Heinrich Klaasen,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,82,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,6,ODI,David Miller,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,7,ODI,Tristan Stubbs,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,8,ODI,Marco Jansen,All-rounder,All-rounder,Right-hand,Left-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,9,ODI,Wiaan Mulder,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,10,ODI,Keshav Maharaj,Bowler,Bowler,Right-hand,Left-arm,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,11,ODI,Kagiso Rabada,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,12,ODI,Lungi Ngidi,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,13,ODI,Anrich Nortje,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,14,ODI,Gerald Coetzee,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,15,ODI,Tabraiz Shamsi,Bowler,Bowler,Right-hand,Left-arm,Left-arm wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,16,T20I-only,Reeza Hendricks,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,17,T20I-only,Donovan Ferreira,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,18,T20I-only,Nqaba Peter,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,19,T20I-only,Kwena Maphaka,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,20,T20I-only,Ryan Rickelton,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,21,Test-only,Dane Paterson,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,22,Test-only,Cameron Bosch,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,23,Test-only,Prenelan Subrayen,Bowler,Bowler,Right-hand,Right-arm,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,24,Test-only,Corbin Bosch,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+3,South Africa,25,Test-only,Senuran Muthusamy,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,1,ODI,Mohammad Rizwan,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,2,ODI,Babar Azam,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,3,ODI,Fakhar Zaman,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,4,ODI,Imam-ul-Haq,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,5,ODI,Saud Shakeel,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,6,ODI,Salman Ali Agha,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,7,ODI,Iftikhar Ahmed,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,8,ODI,Tayyab Tahir,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,9,ODI,Mohammad Nawaz,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,10,ODI,Shaheen Shah Afridi,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,11,ODI,Naseem Shah,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,12,ODI,Haris Rauf,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,13,ODI,Abrar Ahmed,Bowler,Bowler,Right-hand,Right-arm,Leg-spin / wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,14,ODI,Haris Sohail,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,15,ODI,Mohammad Wasim Jr,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,16,T20I-only,Saim Ayub,Batter,Batsman,Left-hand,,Not a regular bowler,Radical,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,17,T20I-only,Sahibzada Farhan,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,18,T20I-only,Usman Khan,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,19,T20I-only,Abbas Afridi,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,20,T20I-only,Mohammad Haris,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Radical,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,21,Test-only,Sajid Khan,Bowler,Bowler,Right-hand,Right-arm,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,22,Test-only,Noman Ali,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,23,Test-only,Khurram Shahzad,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,24,Test-only,Mohammad Ali,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+4,Pakistan,25,Test-only,Kamran Ghulam,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,1,ODI,Travis Head,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,2,ODI,Matthew Short,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,3,ODI,Steve Smith,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,4,ODI,Marnus Labuschagne,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,5,ODI,Josh Inglis,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,6,ODI,Alex Carey,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,7,ODI,Glenn Maxwell,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,8,ODI,Marcus Stoinis,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,9,ODI,Cameron Green,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,10,ODI,Mitchell Marsh,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,11,ODI,Pat Cummins,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,12,ODI,Mitchell Starc,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,13,ODI,Josh Hazlewood,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,14,ODI,Adam Zampa,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,15,ODI,Nathan Ellis,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,16,T20I-only,Tim David,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,17,T20I-only,Jake Fraser-McGurk,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,18,T20I-only,Josh Philippe,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,19,T20I-only,Cooper Connolly,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,20,T20I-only,Xavier Bartlett,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,21,Test-only,Sam Konstas,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,22,Test-only,Nathan McSweeney,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,23,Test-only,Beau Webster,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,24,Test-only,Todd Murphy,Bowler,Bowler,Right-hand,Right-arm,Off-spin,Classic,29,89,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+5,Australia,25,Test-only,Scott Boland,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,1,ODI,Pathum Nissanka,Batter,Batsman,Right-hand,,Not a regular bowler,Radical,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,2,ODI,Avishka Fernando,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,3,ODI,Pavan Rathnayake,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,4,ODI,Kusal Mendis,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,5,ODI,Charith Asalanka,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,6,ODI,Kamindu Mendis,All-rounder,All-rounder,Left-hand,Both-arms,Off-spin / Left-arm orthodox,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,7,ODI,Janith Liyanage,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,8,ODI,Dasun Shanaka,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,9,ODI,Wanindu Hasaranga,All-rounder,All-rounder,Right-hand,Right-arm,Leg-spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,10,ODI,Dunith Wellalage,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,11,ODI,Maheesh Theekshana,Bowler,Bowler,Right-hand,Right-arm,Off-spin / mystery spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,12,ODI,Dushmantha Chameera,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,13,ODI,Asitha Fernando,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,14,ODI,Dilshan Madushanka,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,15,ODI,Eshan Malinga,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,16,T20I-only,Lahiru Udara,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,17,T20I-only,Sineth Jayawardena,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,18,T20I-only,Chamindu Wickramasinghe,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,19,T20I-only,Vijayakanth Viyaskanth,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,20,T20I-only,Nuwan Thushara,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,21,Test-only,Milan Rathnayake,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,22,Test-only,Nishan Peiris,Bowler,Bowler,Right-hand,Right-arm,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,23,Test-only,Pasindu Sooriyabandara,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,24,Test-only,Sonal Dinusha,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+6,Sri Lanka,25,Test-only,Isitha Wijesundera,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,1,ODI,Jos Buttler,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,82,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,2,ODI,Phil Salt,Batter,Batsman,Right-hand,,Not a regular bowler,Radical,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,3,ODI,Ben Duckett,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,4,ODI,Joe Root,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,5,ODI,Harry Brook,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,6,ODI,Liam Livingstone,All-rounder,All-rounder,Right-hand,Right-arm,Leg-spin / Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,7,ODI,Sam Curran,All-rounder,All-rounder,Left-hand,Left-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,8,ODI,Jacob Bethell,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,9,ODI,Jamie Smith,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,10,ODI,Jofra Archer,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,11,ODI,Mark Wood,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,12,ODI,Adil Rashid,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,13,ODI,Reece Topley,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,14,ODI,Brydon Carse,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,15,ODI,Saqib Mahmood,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,16,T20I-only,Tom Banton,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,17,T20I-only,Will Jacks,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Power Hitter,80,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,18,T20I-only,Jonny Bairstow,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,19,T20I-only,Chris Jordan,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,20,T20I-only,Luke Wood,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,21,Test-only,Shoaib Bashir,Bowler,Bowler,Right-hand,Right-arm,Off-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,22,Test-only,Josh Tongue,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,23,Test-only,Matthew Potts,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,24,Test-only,Dillon Pennington,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+7,England,25,Test-only,Gus Atkinson,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,1,ODI,Rahmanullah Gurbaz,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Radical,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,2,ODI,Ibrahim Zadran,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,3,ODI,Rahmat Shah,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,4,ODI,Hashmatullah Shahidi,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,5,ODI,Azmatullah Omarzai,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,6,ODI,Mohammad Nabi,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,7,ODI,Gulbadin Naib,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,8,ODI,Ikram Alikhil,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,9,ODI,Sediqullah Atal,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,10,ODI,Najibullah Zadran,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,11,ODI,Rashid Khan,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,12,ODI,Mujeeb Ur Rahman,Bowler,Bowler,Right-hand,Right-arm,Off-spin / mystery spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,13,ODI,Noor Ahmad,Bowler,Bowler,Left-hand,Left-arm,Left-arm wrist-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,14,ODI,Fazalhaq Farooqi,Bowler,Bowler,Right-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,15,ODI,Naveen-ul-Haq,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,16,T20I-only,Hazratullah Zazai,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,17,T20I-only,Darwish Rasooli,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,18,T20I-only,Karim Janat,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,19,T20I-only,Sharfuddin Ashraf,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,20,T20I-only,Ziaur Rahman Sharifi,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,21,Test-only,Shahidullah Kamal,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,22,Test-only,Qais Ahmad,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,23,Test-only,Yamin Ahmadzai,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,24,Test-only,Zahir Khan,Bowler,Bowler,Left-hand,Left-arm,Left-arm wrist-spin,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+8,Afghanistan,25,Test-only,Ijaz Ahmadzai,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,1,ODI,Shai Hope,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,2,ODI,Brandon King,Batter,Batsman,Right-hand,,Not a regular bowler,Radical,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,3,ODI,Evin Lewis,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,4,ODI,Keacy Carty,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,5,ODI,Shimron Hetmyer,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,6,ODI,Rovman Powell,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,7,ODI,Sherfane Rutherford,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,8,ODI,Roston Chase,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,9,ODI,Romario Shepherd,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,10,ODI,Jason Holder,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,11,ODI,Gudakesh Motie,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,12,ODI,Alzarri Joseph,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,13,ODI,Jayden Seales,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,14,ODI,Shamar Joseph,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,15,ODI,Matthew Forde,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,16,T20I-only,Nicholas Pooran,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,17,T20I-only,Andre Russell,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Power Hitter,80,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,18,T20I-only,Akeal Hosein,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,19,T20I-only,Johnson Charles,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Power Hitter,84,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,20,T20I-only,Obed McCoy,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,21,Test-only,Kraigg Brathwaite,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,22,Test-only,Tagenarine Chanderpaul,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,23,Test-only,Joshua Da Silva,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,24,Test-only,Mikyle Louis,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+9,West Indies,25,Test-only,Alick Athanaze,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,1,ODI,Litton Das,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,2,ODI,Tanzid Hasan,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,3,ODI,Najmul Hossain Shanto,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,4,ODI,Towhid Hridoy,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,5,ODI,Mushfiqur Rahim,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,6,ODI,Mahmudullah,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,7,ODI,Mehidy Hasan Miraz,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,8,ODI,Shakib Al Hasan,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,9,ODI,Soumya Sarkar,All-rounder,All-rounder,Left-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,10,ODI,Jaker Ali,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,11,ODI,Taskin Ahmed,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,12,ODI,Mustafizur Rahman,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,13,ODI,Shoriful Islam,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,14,ODI,Tanzim Hasan Sakib,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,15,ODI,Rishad Hossain,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,16,T20I-only,Parvez Hossain Emon,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,17,T20I-only,Shamim Hossain,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,18,T20I-only,Mahedi Hasan,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,19,T20I-only,Nasum Ahmed,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,20,T20I-only,Hasan Mahmud,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,21,Test-only,Shadman Islam,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,22,Test-only,Zakir Hasan,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,23,Test-only,Mahmudul Hasan Joy,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,24,Test-only,Khaled Ahmed,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+10,Bangladesh,25,Test-only,Nahid Rana,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,1,ODI,Sikandar Raza,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,2,ODI,Brian Bennett,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,3,ODI,Ryan Burl,All-rounder,All-rounder,Left-hand,Right-arm,Leg-spin,Power Hitter,78,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,4,ODI,Ben Curran,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,5,ODI,Brad Evans,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,6,ODI,Innocent Kaia,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,7,ODI,Wessly Madhevere,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,8,ODI,Tadiwanashe Marumani,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,9,ODI,Wellington Masakadza,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,10,ODI,Ernest Masuku,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,11,ODI,Blessing Muzarabani,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,12,ODI,Antum Naqvi,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,13,ODI,Newman Nyamhuri,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,14,ODI,Brendan Taylor,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,15,ODI,Tafadzwa Tsiga,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,16,T20I-only,Clive Madande,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,17,T20I-only,Tashinga Musekiwa,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,18,T20I-only,Dion Myers,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,19,T20I-only,Tony Munyonga,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,20,T20I-only,Faraz Akram,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,21,Test-only,Johnathan Campbell,All-rounder,All-rounder,Right-hand,Right-arm,Leg-spin,Classic,73,72,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,22,Test-only,Nick Welch,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,23,Test-only,Joylord Gumbie,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,24,Test-only,Tanaka Chivanga,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+11,Zimbabwe,25,Test-only,Richard Ngarava,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,1,ODI,Richie Berrington,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,2,ODI,Matthew Cross,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,3,ODI,George Munsey,Batter,Batsman,Left-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,4,ODI,Brandon McMullen,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,5,ODI,Michael Leask,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,6,ODI,Mark Watt,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,7,ODI,Chris Sole,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,8,ODI,Safyaan Sharif,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,9,ODI,Brad Wheal,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,10,ODI,Chris Greaves,All-rounder,All-rounder,Right-hand,Right-arm,Leg-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,11,ODI,Tom Bruce,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,12,ODI,Jack Jarvis,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,13,ODI,Charlie Tear,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,14,ODI,Finlay McCreath,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,15,ODI,Christopher McBride,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,16,T20I-only,Ollie Hairs,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,17,T20I-only,Michael Jones,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,18,T20I-only,Brad Currie,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,19,T20I-only,Hamza Tahir,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,30,89,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,20,T20I-only,Jack Davey,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,21,T20I-only,Charlie Cassell,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,22,T20I-only,Gavin Main,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,23,T20I-only,Jasper Davidson,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,24,T20I-only,Zainullah Ihsan,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+12,Scotland,25,T20I-only,Mackenzie Jones,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,1,ODI,Paul Stirling,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,2,ODI,Andrew Balbirnie,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,3,ODI,Harry Tector,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,4,ODI,Lorcan Tucker,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,5,ODI,Curtis Campher,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,6,ODI,George Dockrell,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,7,ODI,Mark Adair,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,8,ODI,Graham Hume,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,9,ODI,Josh Little,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,10,ODI,Barry McCarthy,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,11,ODI,Andy McBrine,All-rounder,All-rounder,Left-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,12,ODI,Matthew Humphreys,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,13,ODI,Stephen Doheny,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,14,ODI,Cade Carmichael,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,15,ODI,Tim Tector,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,16,T20I-only,Ross Adair,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,17,T20I-only,Gareth Delany,All-rounder,All-rounder,Right-hand,Right-arm,Leg-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,18,T20I-only,Neil Rock,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,19,T20I-only,Benjamin Calitz,Wicketkeeper,Wicketkeeper,Left-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,20,T20I-only,Fionn Hand,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,21,Test-only,Peter Moor,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,77,25,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,22,Test-only,Murray Commins,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,23,Test-only,James McCollum,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,83,18,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,24,Test-only,Craig Young,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+13,Ireland,25,Test-only,Theo van Woerkom,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,29,86,Test only (no ODI/T20I),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,1,ODI,Scott Edwards,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,2,ODI,Max O'Dowd,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,3,ODI,Vikramjit Singh,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,4,ODI,Wesley Barresi,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,5,ODI,Bas de Leede,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,6,ODI,Colin Ackermann,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,7,ODI,Teja Nidamanuru,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,8,ODI,Logan van Beek,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,9,ODI,Roelof van der Merwe,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,10,ODI,Aryan Dutt,Bowler,Bowler,Right-hand,Right-arm,Off-spin,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,11,ODI,Paul van Meekeren,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,12,ODI,Fred Klaassen,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,13,ODI,Vivian Kingma,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,14,ODI,Kyle Klein,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,15,ODI,Saqib Zulfiqar,All-rounder,All-rounder,Right-hand,Right-arm,Leg-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,16,T20I-only,Michael Levitt,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,90,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,17,T20I-only,Noah Croes,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,18,T20I-only,Zach Lion-Cachet,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,19,T20I-only,Timm van der Gugten,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,20,T20I-only,Tim Pringle,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,21,T20I-only,Sybrand Engelbrecht,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,22,T20I-only,Daniel Doram,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,23,T20I-only,Ryan Klein,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,24,T20I-only,Shariz Ahmad,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+14,Netherlands,25,T20I-only,Olivier Elenbaas,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,1,ODI,Monank Patel,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,2,ODI,Steven Taylor,All-rounder,All-rounder,Left-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,3,ODI,Aaron Jones,Batter,Batsman,Right-hand,,Not a regular bowler,Power Hitter,88,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,4,ODI,Milind Kumar,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,5,ODI,Saiteja Mukkamalla,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,6,ODI,Shayan Jahangir,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,76,25,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,7,ODI,Gajanand Singh,Batter,Batsman,Left-hand,,Not a regular bowler,Classic,82,18,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,8,ODI,Harmeet Singh,All-rounder,All-rounder,Left-hand,Left-arm,Left-arm orthodox,Classic,72,75,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,9,ODI,Nosthush Kenjige,Bowler,Bowler,Left-hand,Left-arm,Left-arm orthodox,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,10,ODI,Saurabh Netravalkar,Bowler,Bowler,Left-hand,Left-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,11,ODI,Ali Khan,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,91,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,12,ODI,Jasdeep Singh,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,13,ODI,Jessy Singh,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,28,86,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,14,ODI,Nisarg Patel,Bowler,Bowler,Right-hand,Left-arm,Left-arm orthodox,Classic,28,89,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,15,ODI,Cory Anderson,All-rounder,All-rounder,Right-hand,Right-arm,Fast / medium,Classic,72,72,ODI player pool,Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,16,T20I-only,Andries Gous,Wicketkeeper,Wicketkeeper,Right-hand,,Not a regular bowler,Classic,78,25,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,17,T20I-only,Sanjay Krishnamurthi,All-rounder,All-rounder,Right-hand,Left-arm,Left-arm orthodox,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,18,T20I-only,Nitish Kumar,Batter,Batsman,Right-hand,,Not a regular bowler,Classic,84,18,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,19,T20I-only,Shadley van Schalkwyk,All-rounder,All-rounder,Left-hand,Right-arm,Fast / medium,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,20,T20I-only,Ehsan Adil,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,21,T20I-only,Juanoy Drysdale,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,22,T20I-only,Yasir Mohammad,Bowler,Bowler,Right-hand,Right-arm,Leg-spin,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,23,T20I-only,Ayan Desai,Bowler,Bowler,Right-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,24,T20I-only,Abhishek Paradkar,Bowler,Bowler,Left-hand,Right-arm,Fast / fast-medium,Classic,30,86,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
+15,USA,25,T20I-only,Utkarsh Srivastava,All-rounder,All-rounder,Right-hand,Right-arm,Off-spin,Classic,74,72,T20I only (no ODI/Test),Subjective scouting estimate; not an ICC rating or measured statistic
