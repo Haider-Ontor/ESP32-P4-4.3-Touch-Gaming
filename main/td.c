@@ -42,7 +42,8 @@ static void td_snd(float f0, float f1, int ms, float noise, float vol)
 /* ======================================================================================
  *  Data: turrets
  * ==================================================================================== */
-enum { T_GUN, T_SAW, T_FLAME, T_BOMB, T_LASER, T_ROCKET, T_DRONE, T_COUNT };
+enum { T_GUN, T_SAW, T_FLAME, T_BOMB, T_LASER, T_ROCKET, T_DRONE, T_WALL, T_COUNT };
+#define T_ARMORY 7     /* turrets with an armory card (the wall builder needs no unlock) */
 
 typedef struct {
     const char *name;
@@ -65,6 +66,7 @@ static const tdef_t TDEF[T_COUNT] = {
     { "LASER",       220, 84, 0,     80, 0,  true,  true,  true,  200, "BEAM HEATS UP. IGNORES ARMOR" },
     { "ROCKET",      320, 112, 0.9f, 95, 18, true,  true,  false, 300, "HOMING PAIR. AIR + GROUND" },
     { "DRONE",       200, DRONE_LEASH, 6.0f, 8, DRONE_SPLASH, true, true, false, 250, "FLIES 20S. FIRE ROUNDS+ROCKET" },
+    { "WALL BUILDER", 140, 40, 0,     0, 0,  false, false, false, 0,   "WALL ON THE PATH. UP 5S, BACK IN 25S" },
 };
 
 static int upgrade_cost(int type, int lvl) { return lvl == 1 ? TDEF[type].cost * 4 / 5 : TDEF[type].cost * 6 / 5; }
@@ -259,6 +261,9 @@ typedef struct {
     float fuel;         /* flight seconds left */
     float rcool;        /* rocket cooldown */
     float orbit;
+    /* wall builder */
+    float wall_s, wall_hp, wall_t;   /* wall position on the path, its HP, time left up / until rebuilt */
+    bool wall_on;
 } tower_t;
 
 enum { P_BOMB, P_ROCKET, P_SHELL };
@@ -271,6 +276,7 @@ typedef struct {
     float dmg, splash;
     float life;
     bool pierce;        /* drone rocket: armor piercing, full damage on the target */
+    float burn;         /* mech rocket: sets the target burning for this many seconds */
 } proj_t;
 
 typedef struct {
@@ -282,6 +288,9 @@ typedef struct {
     float turret;       /* cannon direction */
     bool traps;         /* carries the trap launcher */
     float next_drop;    /* path position of the next trap */
+    bool mech;          /* walking mech instead of a tank */
+    int mag;            /* mech: rounds left in the machine-gun magazines */
+    float reload, rk_cd, mg_cd, tracer, tx, ty, walk;   /* mech: reload, rocket reload, next round, tracer flash and target, gait */
 } tank_t;
 
 typedef struct {
@@ -988,13 +997,61 @@ static void incendiary(float x, float y, float r, float dmg, float burn_dps)
     }
 }
 
+/* ---- wall builder: raises a wall across the nearest stretch of path ---- */
+static float wall_maxhp(int lvl) { return lvl >= 3 ? WALL_HP3 : lvl == 2 ? WALL_HP2 : WALL_HP1; }
+static void update_wall(tower_t *t, float dt)
+{
+    if (t->wall_s <= 0) {                                   /* first frame: find the closest point of the path */
+        float best = 1e9f;
+        for (float s = 4; s < path_len - 4; s += 2) {
+            float x, y;
+            path_at(s, &x, &y, NULL, NULL);
+            float d = (x - t->x) * (x - t->x) + (y - t->y) * (y - t->y);
+            if (d < best) { best = d; t->wall_s = s; }
+        }
+        t->wall_on = false; t->wall_t = 0;
+    }
+    t->wall_t -= dt;
+    float x, y;
+    path_at(t->wall_s, &x, &y, NULL, NULL);
+    if (t->wall_on) {
+        if (t->wall_t <= 0 || t->wall_hp <= 0) {            /* crumbles after 5 s or when beaten down */
+            t->wall_on = false;
+            t->wall_t = WALL_DOWN;
+            for (int k = 0; k < 14; k++) particle(x + rndr(-8, 8), y - rndr(2, 10), rndr(-40, 40), rndr(-60, -10), 0.6f, rnd() & 1 ? RGB(150, 140, 120) : RGB(100, 92, 80), 2, true);
+            snd_play(110, 50, 300, 0.9f, 0.5f);
+        }
+    } else if (t->wall_t <= 0) {                            /* rebuilt */
+        t->wall_on = true;
+        t->wall_t = WALL_UP;
+        t->wall_hp = wall_maxhp(t->lvl);
+        for (int k = 0; k < 8; k++) particle(x + rndr(-8, 8), y, rndr(-10, 10), rndr(-30, -10), 0.4f, RGB(200, 180, 140), 1, false);
+        snd_play(180, 320, 200, 0.4f, 0.4f);
+    }
+}
+/* an up wall stops ground enemies just short of it; they batter it while they wait */
+static bool wall_blocks(enemy_t *e, float dt)
+{
+    if (EDEF[e->type].flying) return false;
+    for (int i = 0; i < MAX_TW; i++) {
+        tower_t *t = &tw[i];
+        if (!t->used || t->type != T_WALL || !t->wall_on) continue;
+        float stop = t->wall_s - 5;
+        if (e->s > stop + 0.5f || e->s + e->speed * dt < stop) continue;
+        if (e->s < stop) e->s = stop;
+        t->wall_hp -= (is_big(e->type) ? WALL_HIT_BIG : WALL_HIT) * dt;
+        return true;
+    }
+    return false;
+}
+
 static void update_enemies(float dt)
 {
     for (int i = 0; i < MAX_EN; i++) {
         enemy_t *e = &en[i];
         if (!e->alive) continue;
         if (e->hold > 0) e->hold -= dt;
-        else e->s += e->speed * dt;
+        else if (!wall_blocks(e, dt)) e->s += e->speed * dt;
         e->anim += dt * (e->speed / 6);
         if (e->flash > 0) e->flash -= dt;
         if (e->tank_cd > 0) e->tank_cd -= dt;
@@ -1207,6 +1264,10 @@ static void update_towers(float dt)
             update_drone(t, dt, rate_k);
             continue;
         }
+        if (t->type == T_WALL) {
+            update_wall(t, dt);
+            continue;
+        }
 
         if (t->type == T_SAW) {
             /* hits every ground enemy in range */
@@ -1331,6 +1392,7 @@ static void update_projectiles(float dt)
                     p->alive = false;
                     if (p->pierce) damage(e, p->dmg, true);     /* drone rocket: armor piercing */
                     else damage(e, p->dmg * 0.6f, false);
+                    if (p->burn > 0 && e->alive) { e->burn_t = p->burn; e->burn_dps = fmaxf(e->burn_dps, MECH_BURN_DPS); e->fire_t = 0; }
                     splash_damage(p->x, p->y, p->splash, p->dmg * 0.4f, true);
                     explosion(p->x, p->y, 12);
                     snd_play(300, 60, 200, 0.9f, 0.4f);
@@ -1401,6 +1463,28 @@ static bool spawn_tank_ex(bool with_traps)
 }
 
 static bool spawn_tank(void) { return spawn_tank_ex(false); }
+
+/* mech: walks down the path with two machine guns and a shoulder rocket launcher */
+static bool spawn_mech(void)
+{
+    for (int i = 0; i < TANK_MAX; i++) {
+        if (tanks[i].alive) continue;
+        tank_t *k = &tanks[i];
+        memset(k, 0, sizeof(*k));
+        k->alive = true;
+        k->mech = true;
+        k->s = exit_s();
+        k->maxhp = k->hp = MECH_HP * tank_scale() * tank_lvl_hp();
+        k->mag = MECH_MAG;
+        k->rk_cd = 1.0f;
+        path_at(k->s, &k->x, &k->y, NULL, NULL);
+        for (int j = 0; j < 12; j++) particle(tent_x, tent_y - 4, rndr(-30, 30), rndr(-30, 0), 0.5f, RGB(200, 190, 160), 2, false);
+        snd_play(70, 160, 700, 0.6f, 0.6f);
+        show_banner("MECH DEPLOYED!");
+        return true;
+    }
+    return false;
+}
 
 /* level-3 tank: four riflemen jump out behind it and advance down the path */
 static void spawn_soldiers(float s0)
@@ -1573,6 +1657,53 @@ static void update_tanks(float dt)
         if (k->s <= 0) { k->alive = false; continue; }   /* drove off the map */
         /* trap launcher: a trap every TRAP_GAP px for as long as the tank drives */
         if (k->traps && k->s <= k->next_drop) { drop_trap(k->s); k->next_drop -= TRAP_GAP; }
+        if (k->mech) {
+            k->walk += (engaged ? 0 : speed * dt);
+            if (k->tracer > 0) k->tracer -= dt;
+            if (k->reload > 0) { k->reload -= dt; if (k->reload <= 0) k->mag = MECH_MAG; }
+            if (k->mg_cd > 0) k->mg_cd -= dt;
+            if (k->rk_cd > 0) k->rk_cd -= dt;
+            int mt = tank_target(k->x, k->y, MECH_GUN_RANGE);
+            if (mt >= 0) {
+                float want = atan2f(en[mt].y - 4 - (k->y - 12), en[mt].x - k->x);
+                float da = want - k->turret;
+                while (da > PI) da -= 2 * PI;
+                while (da < -PI) da += 2 * PI;
+                k->turret += da * fminf(1, dt * 12);
+                /* twin machine guns: 8 rounds a second, then a 2 s reload */
+                if (k->mag > 0 && k->mg_cd <= 0) {
+                    k->mg_cd = 1.0f / MECH_GUN_RATE;
+                    damage(&en[mt], MECH_GUN_DMG, false);
+                    k->tracer = 0.05f; k->tx = en[mt].x; k->ty = en[mt].y - 5;
+                    if (--k->mag == 0) k->reload = MECH_RELOAD;
+                    particle(en[mt].x + rndr(-3, 3), en[mt].y - 5, rndr(-20, 20), rndr(-30, 0), 0.15f, RGB(255, 230, 140), 1, false);
+                    snd_play(900, 400, 30, 0.6f, 0.15f);
+                }
+            }
+            /* shoulder rocket: 1500 damage and sets the target burning, 15 s to reload */
+            int rt = tank_target(k->x, k->y, MECH_RK_RANGE);
+            if (rt >= 0 && k->rk_cd <= 0) {
+                k->rk_cd = MECH_RK_RELOAD;
+                float a = atan2f(en[rt].y - (k->y - 18), en[rt].x - k->x);
+                proj_t *p = fire_projectile_at(k->x, k->y - 18, a, P_ROCKET, rt, MECH_RK_DMG, 10, true);
+                if (p) p->burn = MECH_BURN_T;
+                for (int q = 0; q < 8; q++) particle(k->x - cosf(a) * 6, k->y - 18 - sinf(a) * 6, rndr(-25, 25), rndr(-25, 5), 0.5f, RGB(210, 210, 210), 2, false);
+                snd_play(260, 90, 400, 0.8f, 0.6f);
+            }
+        } else {
+        /* poison gas: a toxic cloud around the tank eats every ground enemy inside it */
+        for (int j = 0; j < MAX_EN; j++) {
+            enemy_t *e = &en[j];
+            if (!e->alive || EDEF[e->type].flying) continue;
+            float dx = e->x - k->x, dy = e->y - k->y;
+            if (dx * dx + dy * dy > TANK_GAS_R * TANK_GAS_R) continue;
+            damage_ex(e, TANK_GAS_DPS * dt, true, false);
+            if (rnd() % 8 == 0) particle(e->x + rndr(-3, 3), e->y - 6, 0, -12, 0.4f, RGB(150, 220, 80), 1, false);
+        }
+        if (rnd() % 2 == 0) {
+            float a = rndr(0, 2 * PI), r = rndr(4, TANK_GAS_R);
+            particle(k->x + cosf(a) * r, k->y - 3 + sinf(a) * r * 0.6f, rndr(-6, 6), rndr(-8, -2), 0.9f, rnd() & 1 ? RGB(120, 190, 60) : RGB(160, 210, 90), 2, false);
+        }
         /* cannon: one shell a second */
         if (k->gun_cd > 0) k->gun_cd -= dt;
         int tg = tank_target(k->x, k->y, TANK_GUN_RANGE);
@@ -1595,12 +1726,13 @@ static void update_tanks(float dt)
             while (da < -PI) da += 2 * PI;
             k->turret += da * fminf(1, dt * 3);
         }
+        }   /* end tank weapons */
         float x, y, x2, y2;
         path_at(k->s, &x, &y, NULL, NULL);
         path_at(fmaxf(0, k->s - 3), &x2, &y2, NULL, NULL);
         k->x = x; k->y = y;
         if (fabsf(x2 - x) + fabsf(y2 - y) > 0.1f) k->ang = atan2f(y2 - y, x2 - x);
-        if (rnd() % 4 == 0) particle(x - cosf(k->ang) * 9, y - sinf(k->ang) * 9, rndr(-6, 6), rndr(-10, 0), 0.4f, RGB(150, 140, 120), 1, false);
+        if (!k->mech && rnd() % 4 == 0) particle(x - cosf(k->ang) * 9, y - sinf(k->ang) * 9, rndr(-6, 6), rndr(-10, 0), 0.4f, RGB(150, 140, 120), 1, false);
         /* contact with ground enemies */
         for (int j = 0; j < MAX_EN && k->alive; j++) {
             enemy_t *e = &en[j];
@@ -1624,11 +1756,11 @@ static void update_tanks(float dt)
     }
 }
 
-static bool deploy_tank_manual(bool with_traps)
+static bool deploy_tank_manual(int opt)   /* 0 tank, 1 tank + traps, 2 mech */
 {
-    int cost = TANK_COST + (with_traps ? TANK_TRAPS_COST : 0);
+    int cost = opt == 2 ? MECH_COST : TANK_COST + (opt == 1 ? TANK_TRAPS_COST : 0);
     if (tank_cool > 0 || credits < cost || tanks_alive() >= TANK_MAX) return false;
-    if (!spawn_tank_ex(with_traps)) return false;
+    if (!(opt == 2 ? spawn_mech() : spawn_tank_ex(opt == 1))) return false;
     credits -= cost;
     tank_cool = TANK_COOLDOWN;
     return true;
@@ -1758,6 +1890,22 @@ static void draw_tower(tower_t *t)
         ellipse_f(hx + 0.5f, hy + 3, 7.5f, 2.6f, t->lvl >= 3 ? RGB(230, 190, 70) : RGB(140, 148, 162));
     }
     switch (t->type) {
+    case T_WALL: {
+        /* a stack of blocks and a little crane arm pointing at its wall */
+        uint16_t c = t->lvl >= 3 ? RGB(150, 150, 170) : t->lvl == 2 ? RGB(170, 150, 120) : RGB(160, 130, 90);
+        rect(hx - 6, hy - 2, 12, 6, shade565(c, 0.7f));
+        rect(hx - 5, hy - 6, 5, 4, c);
+        rect(hx + 1, hy - 6, 5, 4, shade565(c, 1.15f));
+        rect(hx - 2, hy - 10, 5, 4, c);
+        thick_line(hx + 2, hy - 10, hx + 9, hy - 14, 1.2f, RGB(230, 180, 40));
+        line(hx + 9, hy - 14, hx + 9, hy - 9, RGB(60, 60, 60));
+        if (t->wall_s > 0 && !t->wall_on) {
+            float k = 1 - t->wall_t / WALL_DOWN;
+            rect(hx - 7, hy + 5, 14, 2, RGB(40, 30, 20));
+            rect(hx - 7, hy + 5, (int)(14 * k + 0.5f), 2, RGB(120, 200, 255));
+        }
+        break;
+    }
     case T_DRONE: {
         /* landing pad with an H; the drone sits on it while idle or refuelling */
         ellipse(hx, hy + 3, 9, 4, RGB(60, 66, 74));
@@ -2166,8 +2314,76 @@ static void quad(float cx, float cy, float ang, float hl, float hw, uint16_t c)
     tri(ax, ay, qx, qy, dx, dy, c);
 }
 
+static void draw_mech(const tank_t *k)
+{
+    bool fl = k->flash > 0;
+    float x = k->x, y = k->y;
+    float ph = k->walk * 0.35f;
+    int fc = cosf(k->turret) >= 0 ? 1 : -1;
+    uint16_t body = fl ? WHITE : RGB(110, 120, 136), dark = RGB(50, 54, 62), lite = RGB(160, 170, 186);
+    ellipse_blend_f(x + 2, y + 2, 10, 4, BLACK);
+    for (int l = -1; l <= 1; l += 2) {                                           /* two stomping legs */
+        float sw = sinf(ph + (l > 0 ? PI : 0)) * 4, lift = fmaxf(0, cosf(ph + (l > 0 ? PI : 0))) * 2;
+        float hx = x + l * 3, hy = y - 10, fx = x + l * 3 + sw, fy = y - lift;
+        float kx = (hx + fx) / 2 - fc * 2, ky = (hy + fy) / 2;
+        thick_line(hx, hy, kx, ky, 2.2f, dark);
+        thick_line(kx, ky, fx, fy, 2.0f, dark);
+        rect((int)fx - 2, (int)fy - 1, 5, 2, RGB(36, 38, 44));
+    }
+    rect((int)x - 6, (int)y - 19, 12, 9, body);                                 /* torso */
+    rect((int)x - 6, (int)y - 19, 12, 2, lite);
+    rect((int)x + (fc > 0 ? 0 : -5), (int)y - 17, 5, 3, RGB(120, 220, 255));    /* cockpit glass */
+    float tc = cosf(k->turret), ts = sinf(k->turret);
+    for (int g = -1; g <= 1; g += 2) {                                           /* twin machine guns */
+        float gx = x + g * 6, gy = y - 14;
+        thick_line(gx, gy, gx + tc * 9, gy + ts * 9, 1.6f, RGB(36, 40, 46));
+        if (k->tracer > 0 && ((g > 0) == (k->mag & 1))) {
+            disc_f(gx + tc * 10, gy + ts * 10, 1.6f, RGB(255, 230, 120));
+            line((int)(gx + tc * 10), (int)(gy + ts * 10), (int)k->tx, (int)k->ty, RGB(255, 220, 120));
+        }
+    }
+    rect((int)x - fc * 4 - 3, (int)y - 25, 6, 6, k->rk_cd <= 0 ? RGB(190, 60, 40) : RGB(120, 60, 50));   /* rocket pod */
+    for (int q = 0; q < 2; q++) disc_f(x - fc * 4 - 1 + q * 2, y - 22, 0.8f, RGB(30, 30, 30));
+    if (k->reload > 0) {                                                         /* reload bar */
+        int w = (int)(12 * (1 - k->reload / MECH_RELOAD));
+        rect((int)x - 6, (int)y - 30, 12, 1, RGB(40, 30, 20));
+        rect((int)x - 6, (int)y - 30, w, 1, RGB(255, 200, 60));
+    }
+    int w = 16;
+    rect((int)x - w / 2, (int)y - 28, w, 2, RGB(0, 40, 0));
+    rect((int)x - w / 2, (int)y - 28, (int)(w * fmaxf(0, k->hp) / k->maxhp + 0.5f), 2, RGB(60, 220, 80));
+}
+
+static void draw_walls(void)
+{
+    for (int i = 0; i < MAX_TW; i++) {
+        const tower_t *t = &tw[i];
+        if (!t->used || t->type != T_WALL || t->wall_s <= 0) continue;
+        float x, y, nx, ny;
+        path_at(t->wall_s, &x, &y, &nx, &ny);
+        float a = atan2f(ny, nx);
+        if (t->wall_on) {
+            uint16_t c = t->lvl >= 3 ? RGB(150, 150, 170) : t->lvl == 2 ? RGB(170, 150, 120) : RGB(160, 130, 90);
+            quad(x, y - 1, a, 11, 2.6f, shade565(c, 0.6f));
+            quad(x, y - 4, a, 11, 2.4f, c);
+            quad(x, y - 6, a, 11, 1.4f, shade565(c, 1.25f));
+            for (int k = -2; k <= 2; k++) disc_f(x + nx * k * 4.4f, y - 4 + ny * k * 4.4f, 0.6f, shade565(c, 0.5f));
+            float f = fmaxf(0, t->wall_hp) / wall_maxhp(t->lvl);
+            rect((int)x - 8, (int)y - 13, 16, 2, RGB(40, 20, 10));
+            rect((int)x - 8, (int)y - 13, (int)(16 * f + 0.5f), 2, f > 0.35f ? RGB(220, 200, 90) : RGB(230, 90, 60));
+        } else {
+            for (int k = -2; k <= 2; k++) disc_f(x + nx * k * 4.2f + (k & 1), y - 1 + ny * k * 4.2f, 1.6f, RGB(110, 100, 86));   /* rubble */
+            char b[12];
+            sprintf(b, "%d", (int)t->wall_t + 1);
+            text(x - text_width(b, 1) / 2, y - 12, b, 1, RGB(230, 220, 200));
+        }
+    }
+}
+
 static void draw_tank(const tank_t *k)
 {
+    if (k->mech) { draw_mech(k); return; }
+    ellipse_blend_f(k->x, k->y - 2, TANK_GAS_R, TANK_GAS_R * 0.55f, RGB(110, 180, 60));   /* gas cloud */
     bool fl = k->flash > 0;
     float x = k->x, y = k->y, ca = cosf(k->ang), sa = sinf(k->ang);
     ellipse_blend_f(x + 3, y + 3, 12, 5, BLACK);
@@ -2253,7 +2469,7 @@ static void draw_traps(void)
     }
 }
 
-#define TM_W 108
+#define TM_W 160
 #define TM_H 42
 static void tent_menu_rect(int *x, int *y)
 {
@@ -2268,6 +2484,7 @@ static void draw_world(void)
 {
     blit(bg);
     draw_traps();
+    draw_walls();
     for (int i = 0; i < TANK_MAX; i++) if (tanks[i].alive) draw_tank(&tanks[i]);
     for (int i = 0; i < SOLDIER_MAX; i++) if (soldiers[i].alive) draw_soldier(&soldiers[i]);
 
@@ -2308,9 +2525,9 @@ static void draw_world(void)
         tent_menu_rect(&mx, &my);
         round_rect(mx, my, TM_W, TM_H, 5, RGB(70, 45, 25));
         round_rect(mx + 2, my + 2, TM_W - 4, TM_H - 4, 4, RGB(240, 222, 180));
-        const char *lbl[2] = { "TANK", "+TRAPS" };
-        int cost[2] = { TANK_COST, TANK_COST + TANK_TRAPS_COST };
-        for (int o = 0; o < 2; o++) {
+        const char *lbl[3] = { "TANK", "+TRAPS", "MECH" };
+        int cost[3] = { TANK_COST, TANK_COST + TANK_TRAPS_COST, MECH_COST };
+        for (int o = 0; o < 3; o++) {
             int bx = mx + 4 + o * 52, by = my + 4;
             bool ok = credits >= cost[o] && tank_cool <= 0 && tanks_alive() < TANK_MAX;
             round_rect(bx, by, 48, 34, 4, ok ? RGB(60, 120, 50) : RGB(120, 110, 100));
@@ -2319,7 +2536,15 @@ static void draw_world(void)
                 quad(bx + 24, by + 17, 0, 7, 4, RGB(62, 66, 48));
                 quad(bx + 24, by + 16, 0, 5, 3, RGB(100, 120, 70));
                 thick_line(bx + 24, by + 15, bx + 33, by + 15, 1.5f, RGB(36, 40, 30));
-            } else draw_trap_icon(bx + 24, by + 17, sv.trap_lvl, true);
+            } else if (o == 1) draw_trap_icon(bx + 24, by + 17, sv.trap_lvl, true);
+            else {                                                                     /* little mech */
+                thick_line(bx + 21, by + 18, bx + 19, by + 22, 1.4f, RGB(50, 54, 62));
+                thick_line(bx + 27, by + 18, bx + 29, by + 22, 1.4f, RGB(50, 54, 62));
+                rect(bx + 19, by + 12, 10, 7, RGB(110, 120, 136));
+                rect(bx + 21, by + 13, 4, 2, RGB(120, 220, 255));
+                rect(bx + 29, by + 14, 5, 2, RGB(40, 44, 50));
+                rect(bx + 17, by + 10, 4, 4, RGB(170, 60, 40));
+            }
             char b[12];
             sprintf(b, "%d", cost[o]);
             text_center(bx + 24, by + 24, b, 1, ok ? RGB(255, 230, 120) : RGB(220, 210, 200));
@@ -2462,7 +2687,7 @@ static void draw_hud(void)
 #define BM_H (18 + 2 * (BM_CH + 2) + 4)
 #define BM_X ((SCR_W - BM_W) / 2)
 #define BM_Y ((SCR_H - BM_H) / 2 + 6)
-static const char *TW_SHORT[T_COUNT] = { "M.GUN", "SAW", "FLAMER", "BOMB", "LASER", "ROCKET", "DRONE" };
+static const char *TW_SHORT[T_COUNT] = { "M.GUN", "SAW", "FLAMER", "BOMB", "LASER", "ROCKET", "DRONE", "WALL" };
 
 static void build_cell(int i, int *bx, int *by)
 {
@@ -2481,7 +2706,7 @@ static void draw_build_menu(void)
     for (int i = 0; i < T_COUNT; i++) {
         int bx, by;
         build_cell(i, &bx, &by);
-        bool locked = !sv.tw_unlocked[i];
+        bool locked = !sv.tw_unlocked[i] && i != T_WALL;
         bool afford = credits >= TDEF[i].cost;
         round_rect(bx, by, BM_CW, BM_CH, 5, locked ? RGB(50, 40, 35) : afford ? RGB(160, 118, 76) : RGB(90, 70, 55));
         round_rect(bx + 2, by + 2, BM_CW - 4, 30, 4, locked ? RGB(40, 32, 28) : RGB(200, 170, 120));
@@ -2493,12 +2718,6 @@ static void draw_build_menu(void)
         else sprintf(b, "%d", TDEF[i].cost);
         text_center(bx + BM_CW / 2, by + 45, b, 1, locked ? RGB(120, 120, 120) : afford ? RGB(255, 220, 60) : RGB(230, 100, 90));
     }
-    /* the empty 8th cell explains the colours */
-    int bx, by;
-    build_cell(T_COUNT, &bx, &by);
-    text(bx + 2, by + 8, "RED =", 1, RGB(230, 100, 90));
-    text(bx + 2, by + 18, "TOO", 1, RGB(255, 230, 200));
-    text(bx + 2, by + 28, "PRICEY", 1, RGB(255, 230, 200));
 }
 
 #define UM_W 190
@@ -2560,9 +2779,9 @@ static int level_input(void)
         int mx, my;
         tent_menu_rect(&mx, &my);
         tent_menu = false;
-        for (int o = 0; o < 2; o++) {
+        for (int o = 0; o < 3; o++) {
             if (x < mx + 4 + o * 52 || x >= mx + 4 + o * 52 + 48 || y < my + 4 || y >= my + 38) continue;
-            if (deploy_tank_manual(o == 1)) return R_NONE;
+            if (deploy_tank_manual(o)) return R_NONE;
             if (tanks_alive() >= TANK_MAX) show_banner("TANKS ALREADY OUT");
             else if (tank_cool > 0) show_banner("TANK RELOADING");
             else show_banner("NOT ENOUGH CREDITS");
@@ -2577,7 +2796,7 @@ static int level_input(void)
             int col = (x - BM_X - 4) / (BM_CW + 2), row = (y - BM_Y - 18) / (BM_CH + 2);
             int i = row * BM_COLS + col;
             if (y >= BM_Y + 18 && col >= 0 && col < BM_COLS && row >= 0 && row < 2 && i < T_COUNT) {
-                if (!sv.tw_unlocked[i]) { show_banner("UNLOCK IN THE ARMORY"); snd_play(200, 150, 120, 0, 0.4f); }
+                if (!sv.tw_unlocked[i] && i != T_WALL) { show_banner("UNLOCK IN THE ARMORY"); snd_play(200, 150, 120, 0, 0.4f); }
                 else if (credits < TDEF[i].cost) { show_banner("NOT ENOUGH CREDITS"); snd_play(200, 150, 120, 0, 0.4f); }
                 else {
                     for (int k = 0; k < MAX_TW; k++) {
@@ -2856,15 +3075,15 @@ static int level_select(void)
     }
 }
 
-#define SEL_PERK T_COUNT          /* 7..9 */
-#define SEL_TANK (T_COUNT + 3)    /* 10 */
-#define SEL_TRAP (T_COUNT + 4)    /* 11 */
+#define SEL_PERK T_ARMORY          /* 7..9 */
+#define SEL_TANK (T_ARMORY + 3)    /* 10 */
+#define SEL_TRAP (T_ARMORY + 4)    /* 11 */
 static const char *TRAP_NAME[3] = { "BEAR TRAP", "LAND MINE", "WIDE MINE" };
 
 static void card_pos(int sel, int *x, int *y, int *h)
 {
     int col, row;
-    if (sel < T_COUNT) { col = sel % 4; row = sel / 4; }
+    if (sel < T_ARMORY) { col = sel % 4; row = sel / 4; }
     else if (sel < SEL_TANK) { col = sel - SEL_PERK; row = 2; }
     else if (sel == SEL_TANK) { col = 3; row = 1; }
     else { col = 3; row = 2; }
@@ -2891,12 +3110,12 @@ static void armory(void)
         for (int c = 0; c <= SEL_TRAP; c++) {
             int x, y, h;
             card_pos(c, &x, &y, &h);
-            uint16_t face = c < T_COUNT ? (sv.tw_unlocked[c] ? RGB(130, 95, 60) : RGB(80, 65, 50))
+            uint16_t face = c < T_ARMORY ? (sv.tw_unlocked[c] ? RGB(130, 95, 60) : RGB(80, 65, 50))
                           : c < SEL_TANK ? RGB(60, 70, 110) : RGB(70, 90, 60);
             round_rect(x, y, 46, h, 5, sel == c ? RGB(255, 220, 60) : RGB(70, 45, 25));
             round_rect(x + 2, y + 2, 42, h - 4, 4, face);
             char b[12];
-            if (c < T_COUNT) {
+            if (c < T_ARMORY) {
                 bool own = sv.tw_unlocked[c];
                 draw_icon(c, x + 23, y + 22, !own);
                 if (own) { draw_pips(x + 13, y + 39, tw_rank(c), TW_RANK_MAX, RGB(255, 200, 60)); sprintf(b, "%dC", TDEF[c].cost); }
@@ -2932,7 +3151,7 @@ static void armory(void)
         bool can = false;
         int price = 0;
         const uint16_t ink = RGB(60, 40, 30), head = RGB(90, 40, 20), note = RGB(120, 60, 30);
-        if (sel < T_COUNT) {
+        if (sel < T_ARMORY) {
             const tdef_t *d = &TDEF[sel];
             int rk = tw_rank(sel);
             text(px + 10, py + 10, d->name, 2, head);
@@ -2999,7 +3218,7 @@ static void armory(void)
         }
         if (price) {
             round_rect(px + 10, py + 140, 168, 26, 6, can ? RGB(40, 150, 60) : RGB(110, 110, 110));
-            bool unlock = sel < T_COUNT && !sv.tw_unlocked[sel];
+            bool unlock = sel < T_ARMORY && !sv.tw_unlocked[sel];
             sprintf(b, unlock || (sel >= SEL_PERK && sel < SEL_TANK) ? "BUY  %d GOLD" : "UPGRADE  %d GOLD", price);
             text_center(px + 94, py + 149, b, 1, WHITE);
         }
@@ -3018,7 +3237,7 @@ static void armory(void)
         if (price && tap_in(px + 10, py + 140, 168, 26)) {
             if (!can) { snd_play(200, 150, 150, 0, 0.4f); continue; }
             sv.gold -= price;
-            if (sel < T_COUNT) {
+            if (sel < T_ARMORY) {
                 if (!sv.tw_unlocked[sel]) sv.tw_unlocked[sel] = 1;
                 else tw_rank_set(sel, tw_rank(sel) + 1);
             } else if (sel < SEL_TANK) sv.perk[sel - SEL_PERK]++;

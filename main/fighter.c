@@ -1,6 +1,6 @@
 /*
  * BRAWLERS '87 - an original one-on-one arcade fighter in the style of the late-80s coin-ops.
- * Original characters and stages. Ladder: four opponents, best of three rounds each.
+ * Original characters and stages. Ladder: fourteen opponents, best of three rounds each.
  * Touch: joystick bottom-left (hold back = block, down = crouch, up = jump),
  *        P / K / SP / W buttons bottom-right (down + K = sweep, K or P in the air = jump kick,
  *        W = weapon slash once a knife or katana is bought).
@@ -91,7 +91,33 @@ static const fdef_t FIGHTERS[] = {
 #define F_SHOWAIB 6
 #define F_MASH 7
 static int s_pick;                /* the player's fighter: 0 KAI, F_HAIDER or F_SHOWAIB */
-#define NUM_OPP 4
+#define NUM_OPP 14
+#define SHIELD_FRAMES 45      /* the energy shield stays up 0.75 s */
+#define SHIELD_RELOAD 600     /* and takes 10 s to recharge */
+/* levels 5-14: ten more challengers, each tougher than the last */
+static const fdef_t EXTRA[10] = {
+    { "JIN",    "STORM OF THE PIER", RGB(230, 230, 235), RGB(40, 90, 200),   RGB(235, 190, 150), RGB(20, 20, 24),
+      RGB(40, 90, 200), 0, true, false, 1.12f, 1.12f, 1.0f, 62, 12, 48, 1, 0, 0 },
+    { "MEI",    "JADE SERPENT",      RGB(30, 140, 90),  RGB(240, 200, 60),  RGB(245, 205, 170), RGB(15, 15, 20),
+      RGB(240, 200, 60), 0, true, false, 1.04f, 1.32f, 0.95f, 66, 11, 50, 2, 0, 0 },
+    { "OKAFOR", "IRON BULL",         RGB(120, 30, 30),  RGB(30, 30, 30),    RGB(120, 80, 55),   RGB(20, 16, 14),
+      RGB(120, 30, 30), RGB(250, 200, 40), false, true, 1.3f, 0.9f, 1.3f, 66, 11, 45, 0, 0, 0 },
+    { "SAYA",   "MOONLIT FIST",      RGB(30, 30, 60),   RGB(200, 200, 230), RGB(240, 200, 165), RGB(200, 200, 215),
+      RGB(200, 200, 230), 0, true, false, 1.06f, 1.3f, 1.05f, 70, 10, 55, 3, 0, 0 },
+    { "DRAKO",  "RED DRAGON",        RGB(200, 40, 30),  RGB(250, 200, 40),  RGB(225, 170, 125), RGB(60, 20, 10),
+      RGB(250, 200, 40), 0, true, false, 1.18f, 1.15f, 1.2f, 74, 9, 55, 1, 0, 0 },
+    { "VALKA",  "NORTHERN WOLF",     RGB(90, 100, 120), RGB(40, 40, 50),    RGB(245, 215, 190), RGB(230, 210, 150),
+      RGB(170, 200, 230), RGB(70, 80, 100), false, true, 1.12f, 1.25f, 1.15f, 76, 9, 60, 2, 0, 0 },
+    { "BRICK",  "HARBOR GIANT",      RGB(60, 90, 60),   RGB(90, 60, 30),    RGB(205, 150, 110), RGB(90, 50, 20),
+      RGB(60, 90, 60), RGB(140, 40, 30), false, true, 1.38f, 0.85f, 1.45f, 78, 8, 55, 1, 0, 0 },
+    { "SHEN",   "SHADOW MONK",       RGB(25, 25, 30),   RGB(120, 40, 160),  RGB(215, 165, 125), RGB(25, 25, 30),
+      RGB(120, 40, 160), 0, true, false, 1.1f, 1.35f, 1.25f, 82, 7, 65, 3, 0, 0 },
+    { "TEMPEST", "THUNDER FIST",     RGB(240, 220, 60), RGB(30, 30, 30),    RGB(230, 180, 135), RGB(240, 240, 240),
+      RGB(60, 160, 255), 0, true, false, 1.16f, 1.3f, 1.35f, 86, 6, 70, 2, 0, 0 },
+    { "MASTER RO", "LAST GUARDIAN",  RGB(240, 240, 245), RGB(200, 160, 40), RGB(220, 170, 130), RGB(235, 235, 235),
+      RGB(200, 160, 40), 0, true, false, 1.2f, 1.35f, 1.5f, 90, 5, 75, 3, 0, 0 },
+};
+static const fdef_t *opp_def(int oi) { return oi <= 4 ? &FIGHTERS[oi] : &EXTRA[oi - 5]; }
 static fdef_t s_player;           /* KAI with the shop upgrades applied */
 static const uint16_t BELT[7] = { RGB(245, 245, 245), RGB(250, 220, 40), RGB(250, 140, 30), RGB(60, 180, 70),
                                   RGB(50, 110, 230), RGB(130, 80, 40), RGB(25, 25, 25) };
@@ -113,7 +139,9 @@ typedef struct {
     const fdef_t *d;
     float x, y, vx, vy;          /* y = height above ground */
     int face, st, t, stun;
-    int hp, maxhp, wins, weapon, chain, zapt, blasts;   /* blasts: MASH bursts fired this match */   /* zapt: frames left of being electrocuted */
+    int hp, maxhp, wins, weapon, chain, zapt, blasts;   /* blasts: MASH bursts fired this match */
+    int shield, shield_cd;       /* MASH's energy shield: frames up, frames until it is ready again */
+    bool shield_hit;             /* this shield has already launched someone */   /* zapt: frames left of being electrocuted */
     float lag, meter;
     bool hit_done, airkick_used;
     bool hl, hr, hu, hd;          /* held directions */
@@ -306,6 +334,11 @@ static void start(fighter_t *f, int st) { f->st = st; f->t = 0; f->hit_done = fa
 static void hit(fighter_t *a, fighter_t *d, int dmg, int height, bool knock, float hx, float hy, bool proj, int dir)
 {
     if (d->st == ST_DOWN || d->st == ST_GETUP || d->hp <= 0) return;
+    if (d->shield > 0) {                                   /* the energy shield soaks everything */
+        sparks(hx, hy, d->d->band, 8);
+        snd_play(1800, 1200, 60, 0.3f, 0.3f);
+        return;
+    }
     bool neutral = d->st == ST_IDLE || d->st == ST_WALK || d->st == ST_CROUCH || d->st == ST_GUARD;
     if (neutral && d->y <= 0 && holding_back(d) && !(height == H_LOW && !d->hd) && !(height == H_AIR && d->hd)) {
         start(d, ST_GUARD);
@@ -380,7 +413,12 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
     if ((neutral || cancel) && f->y <= 0) {
         f->face = o->x >= f->x ? 1 : -1;
         bool fwd = f->face > 0 ? f->hr : f->hl, back = f->face > 0 ? f->hl : f->hr;
-        if (f->bw && f->weapon) {
+        if (f->bw && f->d->look == 3 && f->shield_cd == 0) {
+            /* MASH: energy shield. Soaks hits and throws anyone close right across the stage. */
+            f->bw = 0;
+            f->shield = SHIELD_FRAMES; f->shield_cd = SHIELD_RELOAD; f->shield_hit = false;
+            snd_play(220, 900, 260, 0.2f, 0.5f);
+        } else if (f->bw && f->weapon) {
             f->bw = 0;
             start(f, ST_SLASH);
             snd_play(1800, 500, 90, 0.7f, 0.3f);
@@ -502,6 +540,22 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
     if (f->bk) f->bk--;
     if (f->bs) f->bs--;
     if (f->bw) f->bw--;
+    if (f->shield_cd > 0) f->shield_cd--;
+    if (f->shield > 0) {
+        f->shield--;
+        float dx = o->x - f->x;
+        if (!f->shield_hit && fabsf(dx) < 66 && o->y < 60 && o->st != ST_DOWN && o->st != ST_GETUP && o->hp > 0) {
+            int dir = dx >= 0 ? 1 : -1;
+            f->shield_hit = true;
+            o->hp -= (int)(70 * f->d->power + 0.5f);
+            if (o->hp < 0) o->hp = 0;
+            start(o, ST_DOWN);
+            o->vy = 7.0f; o->vx = dir * 10.0f;            /* launched across the stage */
+            sparks(o->x, GROUND - 50 - o->y, f->d->band, 16);
+            snd_play(120, 60, 380, 0.9f, 0.8f);
+            s_hitstop = 6;
+        }
+    }
     f->meter += 0.03f;
     if (f->meter > 100) f->meter = 100;
     if (f->zapt > 0) {
@@ -813,6 +867,18 @@ static void draw_fighter(const fighter_t *f, float mult)
             bolt(tx, ty, tx + cosf(a) * rr, ty + sinf(a) * rr, 2, s_frame + k);
         }
     }
+    if (f->shield > 0) {                                             /* MASH's energy shield */
+        float cx = (w[J_NECK].x + w[J_HIP].x) * 0.5f, cy = (w[J_NECK].y + w[J_HIP].y) * 0.5f + 2 * s;
+        float k = f->shield > SHIELD_FRAMES - 6 ? (SHIELD_FRAMES - f->shield) / 6.0f : f->shield < 8 ? f->shield / 8.0f : 1;
+        int r = (int)((26 + 2 * sinf(s_frame * 0.5f)) * s * k) + 1;
+        disc_blend((int)cx, (int)cy, r, d->band);
+        ring((int)cx, (int)cy, r, WHITE);
+        ring((int)cx, (int)cy, r - 2, d->band);
+        for (int q = 0; q < 6; q++) {                                 /* hex glints */
+            float a = q * 1.047f + s_frame * 0.05f;
+            disc((int)(cx + cosf(a) * r * 0.7f), (int)(cy + sinf(a) * r * 0.7f), 1, WHITE);
+        }
+    }
     if (f->zapt > 0) {                                               /* electrocuted: arcs jump between the joints */
         static const uint8_t PAIRS[6][2] = { { J_HEAD, J_HF }, { J_NECK, J_HB }, { J_HIP, J_FF }, { J_HIP, J_FB }, { J_NECK, J_KF }, { J_HEAD, J_HIP } };
         for (int k = 0; k < 3; k++) {
@@ -949,14 +1015,19 @@ static void draw_controls(const fighter_t *p)
     static const char *lbl[4] = { "P", "K", "SP", "W" };
     static const uint16_t col[4] = { RGB(220, 60, 60), RGB(60, 140, 230), RGB(80, 200, 255), RGB(200, 200, 210) };
     for (int b = 0; b < 4; b++) {
-        if (b == 3 && !p->weapon) continue;
-        bool ready = b != 2 || p->meter >= SPECIAL_COST;
+        bool mash = p->d->look == 3;
+        if (b == 3 && !p->weapon && !mash) continue;
+        bool ready = b == 2 ? p->meter >= SPECIAL_COST : b == 3 && mash ? p->shield_cd == 0 : true;
         bool held = s_prev_btn[b];
         disc_blend(BTN[b][0], BTN[b][1], BTN[b][2], ready ? col[b] : RGB(80, 80, 90));
         if (held) disc_blend(BTN[b][0], BTN[b][1], BTN[b][2] - 4, WHITE);
         ring(BTN[b][0], BTN[b][1], BTN[b][2], ready ? WHITE : RGB(120, 120, 130));
-        text_center(BTN[b][0], BTN[b][1] - (b < 2 ? 7 : 3), lbl[b], b < 2 ? 2 : 1, WHITE);
-        if (b == 3) text_center(BTN[b][0], BTN[b][1] + 6, p->weapon == W_KATANA ? "200" : "120", 1, RGB(255, 220, 120));
+        text_center(BTN[b][0], BTN[b][1] - (b < 2 ? 7 : 3), b == 3 && mash ? "SH" : lbl[b], b < 2 ? 2 : 1, WHITE);
+        if (b == 3 && mash) {
+            char cd[16];
+            if (p->shield_cd > 0) snprintf(cd, sizeof cd, "%d", p->shield_cd / 60 + 1); else strcpy(cd, "GO");
+            text_center(BTN[b][0], BTN[b][1] + 6, cd, 1, RGB(255, 220, 120));
+        } else if (b == 3) text_center(BTN[b][0], BTN[b][1] + 6, p->weapon == W_KATANA ? "200" : "120", 1, RGB(255, 220, 120));
     }
     rect_blend(186, 30, 28, 16, RGB(30, 30, 50));
     rect(195, 34, 3, 9, WHITE);
@@ -1256,7 +1327,7 @@ static void draw_scene(int phase, int pt, int timer, int round, int ko_kind)
 /* returns 1 = player won, 0 = lost, -1 = quit */
 static int fight_match(int oi)
 {
-    const fdef_t *opp = &FIGHTERS[oi];
+    const fdef_t *opp = opp_def(oi);
     build_stage(opp->stage);
     memset(F, 0, sizeof F);
     F[0].meter = F[1].meter = 30;
@@ -1407,7 +1478,7 @@ static int title_screen(int best)
         }
         text_center(SCR_W / 2, 186, "STICK: MOVE  HOLD BACK: BLOCK", 1, RGB(200, 190, 210));
         text_center(SCR_W / 2, 198, "P PUNCH  K KICK  DOWN+K SWEEP  W WEAPON", 1, RGB(200, 190, 210));
-        text_center(SCR_W / 2, 210, s_pick == F_HAIDER ? "SP: LIGHTNING ZAP (USES BLUE METER)" : s_pick == F_SHOWAIB ? "SP: ROCKET ARM PUNCH (USES BLUE METER)" : s_pick == F_MASH ? "SP: BLASTER BURST, +5% EACH USE" : "SP: KI BLAST (USES BLUE METER)", 1, RGB(200, 190, 210));
+        text_center(SCR_W / 2, 210, s_pick == F_HAIDER ? "SP: LIGHTNING ZAP (USES BLUE METER)" : s_pick == F_SHOWAIB ? "SP: ROCKET ARM PUNCH (USES BLUE METER)" : s_pick == F_MASH ? "SP: BLASTER BURST +5% EACH  SH: SHIELD" : "SP: KI BLAST (USES BLUE METER)", 1, RGB(200, 190, 210));
         round_rect(6, 6, 56, 24, 6, RGB(200, 60, 60));
         text_center(34, 14, "BACK", 1, WHITE);
         round_rect(6, 36, 112, 22, 6, RGB(60, 70, 120));
@@ -1444,19 +1515,19 @@ static void versus_screen(int oi)
         title_bg();
         float slide = e < 400 ? (400 - e) / 400.0f : 0;
         portrait(&s_player, (int)(90 - slide * 150), ST_IDLE, 1.4f);
-        portrait(&FIGHTERS[oi], (int)(310 + slide * 150), ST_IDLE, 1.4f);
+        portrait(opp_def(oi), (int)(310 + slide * 150), ST_IDLE, 1.4f);
         char buf[32];
         sprintf(buf, "STAGE %d / %d", oi, NUM_OPP);
         text_center(SCR_W / 2, 12, buf, 2, RGB(255, 220, 120));
-        text_center(SCR_W / 2, 30, STAGE_NAME[FIGHTERS[oi].stage], 1, RGB(200, 190, 210));
+        text_center(SCR_W / 2, 30, STAGE_NAME[opp_def(oi)->stage], 1, RGB(200, 190, 210));
         if (e > 400) {
             text_center(SCR_W / 2 + 3, 93, "VS", 6, BLACK);
             text_center(SCR_W / 2, 90, "VS", 6, RGB(255, 70, 40));
         }
         text_center(90, 200, s_player.name, 2, WHITE);
         text_center(90, 220, s_player.title, 1, RGB(200, 190, 210));
-        text_center(310, 200, FIGHTERS[oi].name, 2, WHITE);
-        text_center(310, 220, FIGHTERS[oi].title, 1, RGB(200, 190, 210));
+        text_center(310, 200, opp_def(oi)->name, 2, WHITE);
+        text_center(310, 220, opp_def(oi)->title, 1, RGB(200, 190, 210));
         plat_present();
         if (e > 800 && tap(NULL, NULL)) break;
     }

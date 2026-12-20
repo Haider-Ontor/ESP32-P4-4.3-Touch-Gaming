@@ -122,6 +122,13 @@ Built with zero warnings and flashed to the board; the on-board self-test passes
 - **Level 3 tank** drops **4 riflemen** who advance down the path: 30-round magazine, 4 rounds per second, 2.5 s reload; enemies in contact hurt them.
 - **Bigger build and upgrade windows** in the middle of the screen, with turret names, prices, damage and range before → after the upgrade.
 
+- **Tank poison gas, wall builder and mech** (built, not yet checked on the board):
+  - **Poison gas:** every tank now rolls inside a green toxic cloud. It does **300 damage a second** to every ground enemy inside, ignoring armour, on top of the cannon and ramming.
+  - **Wall builder:** a new 8th turret, 140 credits, with no Armory unlock needed. It raises a wall across the nearest stretch of path, which ground enemies pile up against and batter. The wall has **400 HP at level 1, 880 at level 2 and 1,500 at level 3**. It breaks after **5 seconds**, or sooner if it's beaten down, and is rebuilt **25 seconds** later; a countdown shows over the rubble.
+  - **Mech:** a third choice in the tent's tank menu, for 300 credits, which walks down the path.
+    - **Twin machine guns:** **50 damage a bullet** at **8 bullets a second**, then a **2-second reload**.
+    - **Shoulder rocket:** **1,500 damage** a shot, sets the target **burning for 3 seconds**, and takes **15 seconds** to reload.
+
 ### CRICKET: *Touch Cricket* (limited-overs cricket)
 An original cricket game built around the classic mobile-cricket feel: a TV-style broadcast view from behind the bowler for every delivery, then an overhead view of the whole ground for running and fielding. All art is drawn in code.
 
@@ -188,6 +195,8 @@ An original fighting game in the style of late-80s arcade fighters.
 
 - **New fighter: SHOWAIB, "Iron Fist"** (built, not yet checked on the board): thick swept-up dark quiff, a trimmed beard and moustache, a dark shirt and cargo trousers, and a **robotic right arm**: a steel upper arm, a telescoping forearm with a glowing power line, and a heavy steel fist. He is a little slower than KAI and hits harder. His special is the **rocket arm punch**: the fist glows as he winds up, then the forearm fires out on its piston, up to almost half the screen, with exhaust at the elbow. It lands for 130 damage and knocks the opponent flying, then reels back in. Pick him with the fighter button on the title screen, which cycles KAI, HAIDER and SHOWAIB.
 - **New fighter: MASH, "Energy Gunner"** (built, not yet checked on the board): cropped hair, a cyan targeting visor, an olive tactical vest, and an **energy blaster** in his hand from the start of every fight; shop weapons never replace it. His special fires a **three-round burst** of energy bolts. Each round hits for 30% of a standard ki blast, and every burst he fires adds 5% to that for the rest of the match (35%, 40%, and so on, up to 100%). The bolts visibly grow bigger as they get stronger. Pick him with the fighter button on the title screen, which cycles KAI, HAIDER, SHOWAIB and MASH.
+- **MASH's energy shield** (built, not yet checked on the board): only MASH has it, on his **SH** button, which sits where the weapon button is for the others. The shield is a glowing bubble that soaks every hit for 0.75 seconds. Anyone in close range when it goes up is **launched right across the stage**. It takes **10 seconds** to recharge, with a countdown on the button.
+- **Ten more levels:** the ladder now has 14 opponents instead of 4. After KHAN come ten new challengers, each tougher than the last, with faster reactions, more blocking and harder hits: JIN, MEI, OKAFOR, SAYA, DRAKO, VALKA, BRICK, SHEN, TEMPEST and finally MASTER RO.
 
 ### STARFALL (vertical space shooter, built, not yet checked on the board)
 An original vertical-scrolling shooter at the native 800×480. The play column runs down the middle, with instrument panels either side.

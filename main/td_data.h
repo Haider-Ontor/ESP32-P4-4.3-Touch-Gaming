@@ -139,6 +139,31 @@ static const tier_t TIERS[3] = {
 #define TANK_GUN_RANGE   64.0f
 #define TANK_GUN_DMG     24.0f     /* x level scale x armory level */
 #define TANK_GUN_SPLASH  10.0f
+
+/* tank poison gas */
+#define TANK_GAS_DPS     300.0f    /* per second to every ground enemy in the cloud, ignores armour */
+#define TANK_GAS_R       20.0f
+/* mech: deployed from the tent */
+#define MECH_COST        300
+#define MECH_HP          420.0f    /* scaled like the tank */
+#define MECH_GUN_DMG     50.0f     /* per bullet */
+#define MECH_GUN_RATE    8.0f      /* bullets per second from the twin guns */
+#define MECH_MAG         8         /* then a reload */
+#define MECH_RELOAD      2.0f
+#define MECH_GUN_RANGE   70.0f
+#define MECH_RK_DMG      1500.0f   /* shoulder rocket */
+#define MECH_RK_RELOAD   15.0f
+#define MECH_RK_RANGE    110.0f
+#define MECH_BURN_T      3.0f      /* rocket sets the target burning */
+#define MECH_BURN_DPS    120.0f
+/* wall builder */
+#define WALL_HP1         400.0f
+#define WALL_HP2         880.0f
+#define WALL_HP3         1500.0f
+#define WALL_UP          5.0f      /* stands for 5 s (or until beaten down) */
+#define WALL_DOWN        25.0f     /* rebuilt 25 s after it breaks */
+#define WALL_HIT         30.0f     /* damage per second each blocked enemy does to it */
+#define WALL_HIT_BIG     250.0f    /* bosses and semi-bosses */
 /* level-3 tank: deploys 4 riflemen who advance down the path */
 #define SOLDIERS_PER_TANK 4
 #define SOLDIER_MAX      8
