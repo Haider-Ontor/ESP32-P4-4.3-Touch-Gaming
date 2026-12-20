@@ -105,7 +105,7 @@ typedef struct {
     const fdef_t *d;
     float x, y, vx, vy;          /* y = height above ground */
     int face, st, t, stun;
-    int hp, maxhp, wins, weapon, chain;
+    int hp, maxhp, wins, weapon, chain, zapt;   /* zapt: frames left of being electrocuted */
     float lag, meter;
     bool hit_done, airkick_used;
     bool hl, hr, hu, hd;          /* held directions */
@@ -119,6 +119,8 @@ typedef struct { float x, y; } v2;
 enum { J_HIP, J_NECK, J_HEAD, J_EF, J_HF, J_EB, J_HB, J_KF, J_FF, J_KB, J_FB, J_N };
 
 static fighter_t F[2];
+/* HAIDER's zap: an electric arc from his hand, drawn for a few frames */
+static struct { int t; float x0, y0, x1, y1; bool hit; } s_zap;
 static proj_t PR[2];
 static spark_t SP[64];
 static struct { float x, y; int life; } s_star;
@@ -381,8 +383,25 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
             pose_t tp = target_pose(f, false);
             v2 w[J_N];
             world(f, &tp, w, 1);
-            PR[idx] = (proj_t){ true, w[J_HF].x + f->face * 6, w[J_HF].y, f->face, 0 };
-            snd_play(600, 150, 350, 0.5f, 0.6f);
+            if (f->d->look == 1) {
+                /* HAIDER, the electrical engineer: an instant arc to anyone in front within reach */
+                float dx = (o->x - f->x) * f->face, x0, y0, x1, y1;
+                hurtbox(o, &x0, &y0, &x1, &y1);
+                bool reach = dx > 0 && dx < 190 && o->st != ST_DOWN && o->st != ST_GETUP;
+                s_zap.t = 16; s_zap.hit = reach;
+                s_zap.x0 = w[J_HF].x + f->face * 3; s_zap.y0 = w[J_HF].y;
+                s_zap.x1 = reach ? o->x : s_zap.x0 + f->face * 70; s_zap.y1 = reach ? (y0 + y1) * 0.5f : s_zap.y0 + 6;
+                snd_play(140, 90, 450, 1.0f, 0.6f);
+                snd_play(2600, 900, 220, 0.9f, 0.3f);
+                if (reach) {
+                    hit(f, o, 110, H_HIGH, false, s_zap.x1, s_zap.y1, true, f->face);
+                    if (o->st == ST_HIT) { o->stun = 34; o->zapt = 34; o->vx *= 0.3f; }   /* locked up by the current */
+                    else o->zapt = 10;                                                    /* blocked: a jolt */
+                }
+            } else {
+                PR[idx] = (proj_t){ true, w[J_HF].x + f->face * 6, w[J_HF].y, f->face, 0 };
+                snd_play(600, 150, 350, 0.5f, 0.6f);
+            }
         }
         if (f->t >= 29) start(f, ST_IDLE);
         break;
@@ -421,6 +440,10 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
     if (f->bw) f->bw--;
     f->meter += 0.03f;
     if (f->meter > 100) f->meter = 100;
+    if (f->zapt > 0) {
+        f->zapt--;
+        if ((f->zapt & 7) == 0) snd_play(110, 90, 60, 1.0f, 0.25f);         /* buzzing */
+    }
 }
 
 /* ---------------- CPU ---------------- */
@@ -522,6 +545,7 @@ static void limb(v2 a, v2 b, float w, uint16_t c)
     disc((int)b.x, (int)b.y, (int)(w * 0.5f), c);
 }
 
+static void bolt(float x0, float y0, float x1, float y1, float amp, int seed);
 static void draw_fighter(const fighter_t *f, float mult)
 {
     const fdef_t *d = f->d;
@@ -610,10 +634,55 @@ static void draw_fighter(const fighter_t *f, float mult)
         }
     }
     disc((int)w[J_HF].x, (int)w[J_HF].y, (int)(4.4f * s), hand);
+    if (d->look == 1 && f->st == ST_SPECIAL && f->t < 13) {          /* charging: sparks crawl over his hand */
+        for (int k = 0; k < 3; k++) {
+            float a = (s_frame * 1.7f + k * 2.1f), rr = (6 + (k * 3 + s_frame) % 5) * s;
+            bolt(w[J_HF].x, w[J_HF].y, w[J_HF].x + cosf(a) * rr, w[J_HF].y + sinf(a) * rr, 2, s_frame + k);
+        }
+    }
+    if (f->zapt > 0) {                                               /* electrocuted: arcs jump between the joints */
+        static const uint8_t PAIRS[6][2] = { { J_HEAD, J_HF }, { J_NECK, J_HB }, { J_HIP, J_FF }, { J_HIP, J_FB }, { J_NECK, J_KF }, { J_HEAD, J_HIP } };
+        for (int k = 0; k < 3; k++) {
+            int q = (s_frame / 2 + k * 2) % 6;
+            bolt(w[PAIRS[q][0]].x, w[PAIRS[q][0]].y, w[PAIRS[q][1]].x, w[PAIRS[q][1]].y, 5, s_frame + k * 13);
+        }
+        if ((s_frame >> 1) & 1) ellipse_blend((int)w[J_NECK].x, (int)((w[J_NECK].y + w[J_HIP].y) / 2), (int)(16 * s), (int)(26 * s), RGB(120, 190, 255));
+    }
+}
+
+/* a jagged lightning bolt between two points: a wide blue glow, then a white-hot core */
+static void bolt(float x0, float y0, float x1, float y1, float amp, int seed)
+{
+    unsigned r = (unsigned)seed * 2654435761u;
+    float px = x0, py = y0, dx = x1 - x0, dy = y1 - y0, l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    float nx = -dy / l, ny = dx / l;
+    int n = 3 + (int)(l / 14);
+    for (int k = 1; k <= n; k++) {
+        r = r * 1103515245u + 12345u;
+        float t = (float)k / n, o = k == n ? 0 : ((int)((r >> 16) % 200) - 100) / 100.0f * amp;
+        float qx = x0 + dx * t + nx * o, qy = y0 + dy * t + ny * o;
+        thick_line(px, py, qx, qy, 4.0f, RGB(40, 110, 255));
+        thick_line(px, py, qx, qy, 2.0f, RGB(150, 210, 255));
+        line((int)px, (int)py, (int)qx, (int)qy, WHITE);
+        if (((r >> 8) & 7) == 0) {                                  /* a little fork */
+            float fx = qx + nx * amp * 0.8f + dx / l * 8, fy = qy + ny * amp * 0.8f + dy / l * 8;
+            line((int)qx, (int)qy, (int)fx, (int)fy, RGB(150, 210, 255));
+        }
+        px = qx; py = qy;
+    }
 }
 
 static void draw_effects(void)
 {
+    if (s_zap.t > 0) {
+        int seed = s_frame / 2;
+        float amp = 4 + s_zap.t * 0.5f;
+        bolt(s_zap.x0, s_zap.y0, s_zap.x1, s_zap.y1, amp, seed);
+        if (s_zap.t > 8) bolt(s_zap.x0, s_zap.y0, s_zap.x1, s_zap.y1, amp * 1.4f, seed + 7);
+        disc_blend((int)s_zap.x0, (int)s_zap.y0, 7, RGB(120, 190, 255));
+        disc((int)s_zap.x0, (int)s_zap.y0, 3, WHITE);
+        if (s_zap.hit) { disc_blend((int)s_zap.x1, (int)s_zap.y1, 10, RGB(120, 190, 255)); disc((int)s_zap.x1, (int)s_zap.y1, 4, WHITE); }
+    }
     for (int i = 0; i < 2; i++) {
         if (!PR[i].on) continue;
         uint16_t c = F[i].d->band;
@@ -851,6 +920,7 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
     s_frame++;
     for (int i = 0; i < 64; i++) if (SP[i].life > 0) { SP[i].x += SP[i].vx; SP[i].y += SP[i].vy; SP[i].vy += 0.15f; SP[i].life--; }
     if (s_star.life > 0) s_star.life--;
+    if (s_zap.t > 0) s_zap.t--;
     for (int i = 0; i < 2; i++) {
         F[i].lag -= 5.0f;
         if (F[i].lag < F[i].hp) F[i].lag = F[i].hp;

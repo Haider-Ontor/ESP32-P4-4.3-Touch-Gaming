@@ -11,6 +11,7 @@ void ttt_run(void);  /* ttt.c */
 void fighter_run(void); /* fighter.c */
 void cricket_run(void); /* cricket.c */
 void chess_run(void);   /* chess.c */
+void shooter_run(void); /* shooter.c */
 
 #define ICON 64
 
@@ -137,6 +138,26 @@ static void icon_chess(int x, int y, uint32_t t)
     thick_line(qx - 3, qy - 18.5f, qx + 3, qy - 18.5f, 2, RGB(246, 240, 226));
 }
 
+static void icon_shooter(int x, int y, uint32_t t)
+{
+    icon_frame(x, y, RGB(20, 30, 80), RGB(6, 6, 24));
+    for (int i = 0; i < 14; i++) {                                  /* falling stars */
+        int sx = x + 6 + (i * 37) % 52, sy = y + 4 + (int)((i * 23 + t / 12) % 56);
+        pset(sx, sy, i & 1 ? WHITE : RGB(140, 150, 200));
+    }
+    float bob = sinf(t * 0.003f) * 3;
+    int cx = x + 32, cy = y + 40 + (int)bob;
+    thick_line(cx - 2, cy - 30, cx - 2, cy - 22, 1.5f, RGB(120, 230, 255));       /* shots */
+    thick_line(cx + 2, cy - 26, cx + 2, cy - 18, 1.5f, RGB(120, 230, 255));
+    tri(cx - 3, cy + 9, cx + 3, cy + 9, cx, cy + 15 + (t / 40) % 3, RGB(120, 200, 255));
+    tri(cx - 2, cy - 3, cx - 16, cy + 8, cx - 2, cy + 9, RGB(200, 210, 225));
+    tri(cx + 2, cy - 3, cx + 16, cy + 8, cx + 2, cy + 9, RGB(200, 210, 225));
+    tri(cx, cy - 14, cx - 4, cy + 9, cx + 4, cy + 9, RGB(230, 236, 245));
+    ellipse(cx, cy - 3, 1, 3, RGB(40, 90, 170));
+    /* an enemy at the top */
+    tri(x + 46, y + 22, x + 40, y + 12, x + 52, y + 12, RGB(220, 80, 80));
+}
+
 static void icon_settings(int x, int y, uint32_t t)
 {
     icon_frame(x, y, RGB(110, 115, 130), RGB(60, 62, 75));
@@ -203,7 +224,7 @@ typedef struct {
     int id;
 } app_t;
 
-enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET, APP_CHESS };
+enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET, APP_CHESS, APP_SHOOTER };
 
 static void status_bar(void)
 {
@@ -276,11 +297,12 @@ void app_run(void)
 {
     plat_set_hires(true);
     build_wallpaper();
-    app_t apps[6];
+    app_t apps[7];
     int n = 0;
     apps[n++] = (app_t){ "TOWER", icon_td, APP_TD };
     apps[n++] = (app_t){ "CRICKET", icon_cricket, APP_CRICKET };
     apps[n++] = (app_t){ "BRAWLERS", icon_fight, APP_FIGHT };
+    apps[n++] = (app_t){ "STARFALL", icon_shooter, APP_SHOOTER };
     apps[n++] = (app_t){ "CHESS", icon_chess, APP_CHESS };
     apps[n++] = (app_t){ "TIC TAC TOE", icon_ttt, APP_TTT };
     apps[n++] = (app_t){ "SETTINGS", icon_settings, APP_SETTINGS };
@@ -294,7 +316,7 @@ void app_run(void)
         status_bar();
 
         /* two rows: 4 + 2, centred */
-        int ax[6], ay[6];
+        int ax[7], ay[7];
         for (int i = 0; i < n; i++) {
             int row = i / 4, inrow = row ? n - 4 : 4, col = i % 4;
             ax[i] = (SCR_W - (inrow * ICON + (inrow - 1) * 30)) / 2 + col * (ICON + 30);
@@ -326,6 +348,9 @@ void app_run(void)
                 break;
             case APP_CHESS:
                 chess_run();
+                break;
+            case APP_SHOOTER:
+                shooter_run();
                 break;
             case APP_SETTINGS:
                 settings_screen();

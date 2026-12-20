@@ -13,14 +13,10 @@ Items 1–8 (ball from the hand, ground sizes, top-down field editor, mini-map o
 - Every feature built on 2026-12-20 is flashed but not checked on the board.
 
 ## Brawlers
-Items 9 (smoother fighting) and 10 (HAIDER) are built: see the README. Not yet checked on the board. Left over: HAIDER has KAI's move set; a signature move of his own would set him apart.
+Items 9 (smoother fighting) and 10 (HAIDER) are built: see the README. Not yet checked on the board. His signature lightning zap is built. Left over: more moves of his own (KAI's punches and kicks are shared).
 
 ## Launcher
 11. **Smaller, cleaner game icons**, leaving room for more games and a title banner.
 
-## New game: space shooter
-12. An original vertical-scrolling shooter in the spirit of Astro Avenger and Strikers 1999 (not a copy of either):
-    - Several levels with different backgrounds, each ending in a large multi-part boss with phases and a health bar.
-    - Destroyed enemies drop coins, weapon power-ups, shields, bombs, health and speed boosts.
-    - A hangar between levels to upgrade the ship (main gun, side guns, missiles, armour, magnet, bombs).
-    - Immersive feel: layered starfield, screen shake, explosions with debris, hit flashes, boss warning siren, synthesised music, touch-drag controls with auto-fire, native 800x480.
+## Starfall (space shooter)
+Item 12 is built: see the README. Not yet checked on the board. Ideas left: a second ship to choose, a boss rush mode, and touch sensitivity in a settings menu.
