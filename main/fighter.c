@@ -135,6 +135,14 @@ static float arm_ext(const fighter_t *f)
 }
 /* HAIDER's zap: an electric arc from his hand, drawn for a few frames */
 static struct { int t; float x0, y0, x1, y1; bool hit; } s_zap;
+/* HAIDER's soldering iron: drawn from his pocket at the start of his special, held along the forearm */
+static bool iron_out(const fighter_t *f) { return f->d->look == 1 && f->st == ST_SPECIAL && f->t >= 2 && f->t < 29; }
+static void iron_tip(const fighter_t *f, const v2 *w, float *x, float *y)
+{
+    float dx = w[J_HF].x - w[J_EF].x, dy = w[J_HF].y - w[J_EF].y, l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    float L = 15 * f->d->scale;
+    *x = w[J_HF].x + dx / l * L; *y = w[J_HF].y + dy / l * L;
+}
 static proj_t PR[2];
 static spark_t SP[64];
 static struct { float x, y; int life; } s_star;
@@ -407,7 +415,7 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
                 hurtbox(o, &x0, &y0, &x1, &y1);
                 bool reach = dx > 0 && dx < 190 && o->st != ST_DOWN && o->st != ST_GETUP;
                 s_zap.t = 16; s_zap.hit = reach;
-                s_zap.x0 = w[J_HF].x + f->face * 3; s_zap.y0 = w[J_HF].y;
+                iron_tip(f, w, &s_zap.x0, &s_zap.y0);                 /* the arc leaves the soldering iron's tip */
                 s_zap.x1 = reach ? o->x : s_zap.x0 + f->face * 70; s_zap.y1 = reach ? (y0 + y1) * 0.5f : s_zap.y0 + 6;
                 snd_play(140, 90, 450, 1.0f, 0.6f);
                 snd_play(2600, 900, 220, 0.9f, 0.3f);
@@ -709,11 +717,35 @@ static void draw_fighter(const fighter_t *f, float mult)
         }
     }
     if (d->look != 2) disc((int)w[J_HF].x, (int)w[J_HF].y, (int)(4.4f * s), hand);
-    if (d->look == 1 && f->st == ST_SPECIAL && f->t < 13) {          /* charging: sparks crawl over his hand */
-        for (int k = 0; k < 3; k++) {
-            float a = (s_frame * 1.7f + k * 2.1f), rr = (6 + (k * 3 + s_frame) % 5) * s;
-            bolt(w[J_HF].x, w[J_HF].y, w[J_HF].x + cosf(a) * rr, w[J_HF].y + sinf(a) * rr, 2, s_frame + k);
+    if (iron_out(f)) {
+        /* out of the pocket (t 2-8), then gripped like a pen with the hot tip forward */
+        float k = f->t >= 9 ? 1 : (f->t - 2) / 7.0f;
+        k = k * k * (3 - 2 * k);
+        float px = w[J_HIP].x + fc * 5 * s, py = w[J_HIP].y + 4 * s;              /* trouser pocket */
+        float tx, ty;
+        iron_tip(f, w, &tx, &ty);
+        float hx = px + (w[J_HF].x - px) * k, hy = py + (w[J_HF].y - py) * k;
+        float ex = px + (tx - px) * k + (1 - k) * fc * 2, ey = py + (ty - py) * k - (1 - k) * 12 * s;   /* tip end */
+        float dx = ex - hx, dy = ey - hy, l = sqrtf(dx * dx + dy * dy) + 0.01f;
+        dx /= l; dy /= l;
+        /* cord from the back of the handle, sagging down to the pocket */
+        float bx = hx - dx * 5 * s, by = hy - dy * 5 * s;
+        for (int q = 0; q < 6; q++) {
+            float a = q / 6.0f, b2 = (q + 1) / 6.0f;
+            float x0 = bx + (px - bx) * a, y0 = by + (py - by) * a + sinf(a * 3.1416f) * 7 * s;
+            float x1 = bx + (px - bx) * b2, y1 = by + (py - by) * b2 + sinf(b2 * 3.1416f) * 7 * s;
+            line((int)x0, (int)y0, (int)x1, (int)y1, RGB(30, 30, 34));
         }
+        thick_line(bx, by, hx + dx * 4 * s, hy + dy * 4 * s, 3.0f * s, RGB(40, 90, 200));               /* grip */
+        thick_line(hx + dx * 1 * s, hy + dy * 1 * s, hx + dx * 3 * s, hy + dy * 3 * s, 3.2f * s, RGB(250, 200, 40));
+        thick_line(hx + dx * 4 * s, hy + dy * 4 * s, ex - dx * 2 * s, ey - dy * 2 * s, 1.3f * s, RGB(190, 195, 205));   /* shaft */
+        uint16_t hot = (s_frame & 4) ? RGB(255, 140, 40) : RGB(255, 90, 30);
+        thick_line(ex - dx * 2 * s, ey - dy * 2 * s, ex, ey, 1.0f * s, hot);                           /* glowing tip */
+        if (k >= 1) {
+            disc_blend((int)ex, (int)ey, (int)(3 * s), RGB(255, 150, 60));
+            if ((s_frame & 7) == 0) for (int q = 0; q < 2; q++) disc_blend((int)(ex + q * 2), (int)(ey - 4 - q * 4 - (s_frame % 8)), 2, RGB(190, 190, 200));   /* solder smoke */
+        }
+        disc((int)hx, (int)hy, (int)(4.2f * s), hand);                                                  /* fingers over the grip */
     }
     if (f->zapt > 0) {                                               /* electrocuted: arcs jump between the joints */
         static const uint8_t PAIRS[6][2] = { { J_HEAD, J_HF }, { J_NECK, J_HB }, { J_HIP, J_FF }, { J_HIP, J_FB }, { J_NECK, J_KF }, { J_HEAD, J_HIP } };
@@ -966,7 +998,7 @@ static void reset_fighter(fighter_t *f, const fdef_t *d, float x, int face)
     f->d = d; f->x = x; f->face = face;
     f->maxhp = MAXHP + (d == &s_player ? 100 * BS.hp : 0);
     f->hp = f->maxhp; f->lag = (float)f->maxhp;
-    f->weapon = d == &s_player ? BS.equip : W_NONE;
+    f->weapon = d == &s_player && d->look != 1 ? BS.equip : W_NONE;   /* HAIDER fights bare-handed */
     f->wins = wins; f->meter = meter;
     f->pose = P_IDLE;
 }
@@ -1176,7 +1208,7 @@ static void portrait(const fdef_t *d, int x, int st, float mult)
 {
     fighter_t f = { 0 };
     f.d = d; f.x = x; f.face = x < SCR_W / 2 ? 1 : -1; f.st = st;
-    f.weapon = d == &s_player ? BS.equip : W_NONE;
+    f.weapon = d == &s_player && d->look != 1 ? BS.equip : W_NONE;
     f.pose = target_pose(&f, false);
     draw_fighter(&f, mult);
 }
