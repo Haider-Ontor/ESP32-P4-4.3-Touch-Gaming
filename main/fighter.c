@@ -84,9 +84,12 @@ static const fdef_t FIGHTERS[] = {
       0, 0, false, false, 1.12f, 1.12f, 1.05f, 60, 12, 40, 0, 1, RGB(52, 82, 132) },
     { "SHOWAIB", "IRON FIST",       RGB(58, 62, 70),   RGB(30, 30, 34),    RGB(190, 134, 96),  RGB(34, 24, 18),
       0, 0, false, false, 1.14f, 0.96f, 1.15f, 60, 12, 40, 0, 2, RGB(44, 46, 54) },
+    { "MASH",    "ENERGY GUNNER",   RGB(74, 86, 54),   RGB(26, 26, 30),    RGB(214, 160, 120), RGB(30, 24, 20),
+      RGB(80, 230, 255), 0, false, false, 1.1f, 1.08f, 1.0f, 60, 12, 40, 0, 3, RGB(42, 46, 54) },
 };
 #define F_HAIDER 5
 #define F_SHOWAIB 6
+#define F_MASH 7
 static int s_pick;                /* the player's fighter: 0 KAI, F_HAIDER or F_SHOWAIB */
 #define NUM_OPP 4
 static fdef_t s_player;           /* KAI with the shop upgrades applied */
@@ -101,6 +104,7 @@ static void build_player(void)
     s_player.belt = BELT[bs_rank()];
     if (s_pick == F_HAIDER) s_player.belt = RGB(70, 46, 28);        /* jeans and a leather belt */
     if (s_pick == F_SHOWAIB) s_player.belt = RGB(30, 30, 34);       /* cargo trousers, black webbing belt */
+    if (s_pick == F_MASH) s_player.belt = RGB(26, 26, 30);          /* tactical vest and belt */
     if (bs_rank() >= 6) s_player.band = RGB(250, 210, 50);   /* golden headband for a black belt */
 }
 static const char *STAGE_NAME[] = { "DOJO", "HARBOR", "NIGHT MARKET", "MOUNTAIN TEMPLE" };
@@ -109,7 +113,7 @@ typedef struct {
     const fdef_t *d;
     float x, y, vx, vy;          /* y = height above ground */
     int face, st, t, stun;
-    int hp, maxhp, wins, weapon, chain, zapt;   /* zapt: frames left of being electrocuted */
+    int hp, maxhp, wins, weapon, chain, zapt, blasts;   /* blasts: MASH bursts fired this match */   /* zapt: frames left of being electrocuted */
     float lag, meter;
     bool hit_done, airkick_used;
     bool hl, hr, hu, hd;          /* held directions */
@@ -118,6 +122,8 @@ typedef struct {
 } fighter_t;
 
 typedef struct { bool on; float x, y; int dir, t; } proj_t;
+typedef struct { bool on; float x, y; int dir, own, dmg, pct, t; } bolt_t;   /* MASH's blaster rounds */
+#define NBOLT 6
 typedef struct { float x, y, vx, vy; int life; uint16_t c; } spark_t;
 typedef struct { float x, y; } v2;
 enum { J_HIP, J_NECK, J_HEAD, J_EF, J_HF, J_EB, J_HB, J_KF, J_FF, J_KB, J_FB, J_N };
@@ -144,6 +150,13 @@ static void iron_tip(const fighter_t *f, const v2 *w, float *x, float *y)
     *x = w[J_HF].x + dx / l * L; *y = w[J_HF].y + dy / l * L;
 }
 static proj_t PR[2];
+static bolt_t MB[NBOLT];
+/* the muzzle of MASH's blaster: ahead of his front hand along the forearm */
+static void blaster_muzzle(const fighter_t *f, const v2 *w, float *x, float *y)
+{
+    float dx = w[J_HF].x - w[J_EF].x, dy = w[J_HF].y - w[J_EF].y, l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    *x = w[J_HF].x + dx / l * 11 * f->d->scale; *y = w[J_HF].y + dy / l * 11 * f->d->scale;
+}
 static spark_t SP[64];
 static struct { float x, y; int life; } s_star;
 static int s_hitstop, s_frame;
@@ -424,7 +437,7 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
                     if (o->st == ST_HIT) { o->stun = 34; o->zapt = 34; o->vx *= 0.3f; }   /* locked up by the current */
                     else o->zapt = 10;                                                    /* blocked: a jolt */
                 }
-            } else {
+            } else if (f->d->look != 3) {
                 PR[idx] = (proj_t){ true, w[J_HF].x + f->face * 6, w[J_HF].y, f->face, 0 };
                 snd_play(600, 150, 350, 0.5f, 0.6f);
             }
@@ -437,6 +450,22 @@ static void fighter_step(fighter_t *f, fighter_t *o, int idx)
                 o->vx = f->face * 7.0f;                    /* sent flying */
                 snd_play(70, 30, 380, 1.0f, 0.9f);
             }
+        }
+        if (f->d->look == 3 && (f->t == 10 || f->t == 14 || f->t == 18)) {
+            /* MASH: a three-round burst; each round hits for 30% of a ki blast, +5% for every burst fired this match */
+            pose_t tp = target_pose(f, false);
+            v2 w[J_N];
+            world(f, &tp, w, 1);
+            int pct = 30 + 5 * f->blasts;
+            if (pct > 100) pct = 100;
+            for (int k = 0; k < NBOLT; k++) if (!MB[k].on) {
+                float mx, my;
+                blaster_muzzle(f, w, &mx, &my);
+                MB[k] = (bolt_t){ true, mx, my, f->face, idx, 120 * pct / 100, pct, 0 };
+                break;
+            }
+            snd_play(1400 + 10 * pct, 300, 110, 0.4f, 0.45f);
+            if (f->t == 18) f->blasts++;
         }
         if (f->t >= 29) start(f, ST_IDLE);
         break;
@@ -638,6 +667,16 @@ static void draw_fighter(const fighter_t *f, float mult)
         rect_outline(gx - 2, gy - 1, 5, 4, RGB(15, 15, 18));
         thick_line(gx - fc * 2, gy, h.x - fc * 2.5f * s, gy - 0.5f * s, 1.0f, RGB(15, 15, 18));
         pset(gx, gy + 1, RGB(255, 255, 255));
+    } else if (d->look == 3) {
+        /* MASH: short cropped hair, a cyan targeting visor over one eye */
+        disc((int)(h.x - fc * 1.2f * s), (int)(h.y - 1.2f * s), (int)r, d->hair);
+        disc((int)(h.x + fc * 1.0f * s), (int)(h.y + 0.8f * s), (int)(r * 0.86f), skin);
+        thick_line(h.x - fc * 3.0f * s, h.y - r * 0.72f, h.x + fc * 3.4f * s, h.y - r * 0.80f, 2.0f * s, d->hair);   /* flat top */
+        thick_line(h.x - fc * 2.2f * s, h.y - 1.6f * s, h.x + fc * 5.0f * s, h.y - 1.0f * s, 1.3f * s, RGB(40, 44, 52));   /* visor band */
+        thick_line(h.x + fc * 2.6f * s, h.y - 1.4f * s, h.x + fc * 5.0f * s, h.y - 1.0f * s, 1.5f * s, d->band);         /* lens */
+        if ((s_frame & 15) < 3) disc_blend((int)(h.x + fc * 4.2f * s), (int)(h.y - 1.2f * s), (int)(2.4f * s), d->band);
+        thick_line(h.x + fc * 1.0f * s, h.y + 4.6f * s, h.x + fc * 3.6f * s, h.y + 4.2f * s, 0.9f * s, shade565(d->hair, 1.3f));  /* stubble */
+        rect((int)(h.x + fc * 3.0f * s) - 1, (int)(h.y + 3.2f * s), 3, 1, shade565(skin, 0.6f));
     } else if (d->look == 2) {
         /* SHOWAIB: thick swept-up quiff, trimmed beard and moustache */
         uint16_t hair = d->hair, hl = shade565(d->hair, 1.7f);
@@ -657,6 +696,7 @@ static void draw_fighter(const fighter_t *f, float mult)
         thick_line(h.x + fc * 2.4f * s, h.y - 2.0f * s, h.x + fc * 4.8f * s, h.y - 2.2f * s, 0.9f * s, hair);   /* brow */
         rect((int)(h.x + fc * 3.6f * s), (int)(h.y - 0.8f * s), (int)(1.4f * s) + 1, (int)(1.2f * s) + 1, BLACK);
     } else {
+    disc((int)(h.x - fc * 1.5f * s), (int)(h.y - 1.5f * s), (int)r, d->hair);
     disc((int)(h.x + fc * 1.0f * s), (int)(h.y + 0.6f * s), (int)(r * 0.86f), skin);
     float wave = sinf(s_frame * 0.25f + f->x * 0.1f);
     float bx = h.x - fc * r, by = h.y - r * 0.35f;
@@ -717,6 +757,24 @@ static void draw_fighter(const fighter_t *f, float mult)
         }
     }
     if (d->look != 2) disc((int)w[J_HF].x, (int)w[J_HF].y, (int)(4.4f * s), hand);
+    if (d->look == 3) {
+        /* MASH's energy blaster: a chunky pistol along the forearm with a glowing coil */
+        float gx, gy, dx = w[J_HF].x - w[J_EF].x, dy = w[J_HF].y - w[J_EF].y, l = sqrtf(dx * dx + dy * dy) + 0.01f;
+        dx /= l; dy /= l;
+        blaster_muzzle(f, w, &gx, &gy);
+        float bx = w[J_HF].x - dx * 2 * s, by = w[J_HF].y - dy * 2 * s;
+        thick_line(bx, by, gx, gy, 4.2f * s, RGB(36, 40, 48));                                         /* body */
+        thick_line(bx + dx * 2 * s, by + dy * 2 * s, gx - dx * 3 * s, gy - dy * 3 * s, 2.0f * s, RGB(90, 96, 110));
+        thick_line(w[J_HF].x, w[J_HF].y, w[J_HF].x - dy * fc * 4 * s * -1, w[J_HF].y + 4 * s, 2.2f * s, RGB(36, 40, 48));   /* grip */
+        uint16_t coil = (s_frame & 4) ? d->band : shade565(d->band, 0.6f);
+        for (int k = 0; k < 3; k++) {
+            float a = 0.35f + k * 0.15f;
+            disc((int)(bx + (gx - bx) * a), (int)(by + (gy - by) * a), (int)(1.6f * s), coil);
+        }
+        disc((int)gx, (int)gy, (int)(1.8f * s), d->band);
+        if (f->st == ST_SPECIAL && f->t < 10 && (s_frame & 2)) disc_blend((int)gx, (int)gy, (int)(6 * s), d->band);   /* charging */
+        disc((int)w[J_HF].x, (int)w[J_HF].y, (int)(3.4f * s), hand);                                 /* fingers on the grip */
+    }
     if (iron_out(f)) {
         /* out of the pocket (t 2-8), then gripped like a pen with the hot tip forward */
         float k = f->t >= 9 ? 1 : (f->t - 2) / 7.0f;
@@ -746,6 +804,14 @@ static void draw_fighter(const fighter_t *f, float mult)
             if ((s_frame & 7) == 0) for (int q = 0; q < 2; q++) disc_blend((int)(ex + q * 2), (int)(ey - 4 - q * 4 - (s_frame % 8)), 2, RGB(190, 190, 200));   /* solder smoke */
         }
         disc((int)hx, (int)hy, (int)(4.2f * s), hand);                                                  /* fingers over the grip */
+    }
+    if (d->look == 1 && f->st == ST_SPECIAL && f->t >= 9 && f->t < 13) {          /* charging: sparks crawl from the iron's tip */
+        float tx, ty;
+        iron_tip(f, w, &tx, &ty);
+        for (int k = 0; k < 3; k++) {
+            float a = (s_frame * 1.7f + k * 2.1f), rr = (6 + (k * 3 + s_frame) % 5) * s;
+            bolt(tx, ty, tx + cosf(a) * rr, ty + sinf(a) * rr, 2, s_frame + k);
+        }
     }
     if (f->zapt > 0) {                                               /* electrocuted: arcs jump between the joints */
         static const uint8_t PAIRS[6][2] = { { J_HEAD, J_HF }, { J_NECK, J_HB }, { J_HIP, J_FF }, { J_HIP, J_FB }, { J_NECK, J_KF }, { J_HEAD, J_HIP } };
@@ -789,6 +855,16 @@ static void draw_effects(void)
         disc_blend((int)s_zap.x0, (int)s_zap.y0, 7, RGB(120, 190, 255));
         disc((int)s_zap.x0, (int)s_zap.y0, 3, WHITE);
         if (s_zap.hit) { disc_blend((int)s_zap.x1, (int)s_zap.y1, 10, RGB(120, 190, 255)); disc((int)s_zap.x1, (int)s_zap.y1, 4, WHITE); }
+    }
+    for (int k = 0; k < NBOLT; k++) {
+        const bolt_t *b = &MB[k];
+        if (!b->on) continue;
+        uint16_t c = F[b->own].d->band;
+        float g = 1 + (b->pct - 30) / 70.0f;                        /* the bursts grow as they get stronger */
+        thick_line(b->x - b->dir * 16 * g, b->y, b->x, b->y, 3.5f * g, shade565(c, 0.55f));
+        thick_line(b->x - b->dir * 12 * g, b->y, b->x, b->y, 2.2f * g, c);
+        disc_blend((int)b->x, (int)b->y, (int)(6 * g), c);
+        thick_line(b->x - b->dir * 8 * g, b->y, b->x, b->y, 1.0f * g, WHITE);
     }
     for (int i = 0; i < 2; i++) {
         if (!PR[i].on) continue;
@@ -992,14 +1068,14 @@ enum { PH_INTRO, PH_FIGHT, PH_KO, PH_DONE };
 
 static void reset_fighter(fighter_t *f, const fdef_t *d, float x, int face)
 {
-    int wins = f->wins;
+    int wins = f->wins, blasts = f->blasts;
     float meter = f->meter;
     memset(f, 0, sizeof *f);
     f->d = d; f->x = x; f->face = face;
     f->maxhp = MAXHP + (d == &s_player ? 100 * BS.hp : 0);
     f->hp = f->maxhp; f->lag = (float)f->maxhp;
-    f->weapon = d == &s_player && d->look != 1 ? BS.equip : W_NONE;   /* HAIDER fights bare-handed */
-    f->wins = wins; f->meter = meter;
+    f->weapon = d == &s_player && d->look != 1 && d->look != 3 ? BS.equip : W_NONE;   /* HAIDER bare-handed, MASH has his blaster */
+    f->wins = wins; f->meter = meter; f->blasts = blasts;
     f->pose = P_IDLE;
 }
 
@@ -1083,6 +1159,21 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
             hit(a, d, dmg, h, kn, pt2.x, pt2.y, false, a->face);
         }
     }
+    for (int k = 0; k < NBOLT; k++) {
+        bolt_t *b = &MB[k];
+        if (!b->on) continue;
+        b->x += 7.5f * b->dir;
+        b->t++;
+        fighter_t *tg = &F[1 - b->own];
+        float x0, y0, x1, y1;
+        hurtbox(tg, &x0, &y0, &x1, &y1);
+        if (b->x >= x0 - 5 && b->x <= x1 + 5 && b->y >= y0 && b->y <= y1) {
+            b->on = false;
+            hit(&F[b->own], tg, b->dmg, H_HIGH, false, b->x, b->y, true, b->dir);
+            sparks(b->x, b->y, F[b->own].d->band, 6 + b->pct / 10);
+        }
+        if (b->x < -20 || b->x > SCR_W + 20) b->on = false;
+    }
     for (int i = 0; i < 2; i++) {
         proj_t *p = &PR[i];
         if (!p->on) continue;
@@ -1110,6 +1201,7 @@ static void step(int *phase, int *pt, int *timer, int *tick, int *ko_kind)
         if (*ko_kind == 1) snd_play(500, 300, 500, 0, 0.6f);
         else snd_play(400, 40, 900, 0.5f, 0.9f);
         PR[0].on = PR[1].on = false;
+        for (int k = 0; k < NBOLT; k++) MB[k].on = false;
     }
     if (*phase == PH_KO) {
         if (*pt == 90) {
@@ -1208,7 +1300,7 @@ static void portrait(const fdef_t *d, int x, int st, float mult)
 {
     fighter_t f = { 0 };
     f.d = d; f.x = x; f.face = x < SCR_W / 2 ? 1 : -1; f.st = st;
-    f.weapon = d == &s_player && d->look != 1 ? BS.equip : W_NONE;
+    f.weapon = d == &s_player && d->look != 1 && d->look != 3 ? BS.equip : W_NONE;
     f.pose = target_pose(&f, false);
     draw_fighter(&f, mult);
 }
@@ -1315,7 +1407,7 @@ static int title_screen(int best)
         }
         text_center(SCR_W / 2, 186, "STICK: MOVE  HOLD BACK: BLOCK", 1, RGB(200, 190, 210));
         text_center(SCR_W / 2, 198, "P PUNCH  K KICK  DOWN+K SWEEP  W WEAPON", 1, RGB(200, 190, 210));
-        text_center(SCR_W / 2, 210, s_pick == F_HAIDER ? "SP: LIGHTNING ZAP (USES BLUE METER)" : s_pick == F_SHOWAIB ? "SP: ROCKET ARM PUNCH (USES BLUE METER)" : "SP: KI BLAST (USES BLUE METER)", 1, RGB(200, 190, 210));
+        text_center(SCR_W / 2, 210, s_pick == F_HAIDER ? "SP: LIGHTNING ZAP (USES BLUE METER)" : s_pick == F_SHOWAIB ? "SP: ROCKET ARM PUNCH (USES BLUE METER)" : s_pick == F_MASH ? "SP: BLASTER BURST, +5% EACH USE" : "SP: KI BLAST (USES BLUE METER)", 1, RGB(200, 190, 210));
         round_rect(6, 6, 56, 24, 6, RGB(200, 60, 60));
         text_center(34, 14, "BACK", 1, WHITE);
         round_rect(6, 36, 112, 22, 6, RGB(60, 70, 120));
@@ -1330,7 +1422,7 @@ static int title_screen(int best)
         if (tap_in(0, 0, 70, 36)) return -1;
         if (tap_in(312, 0, 88, 36)) { shop_screen(); continue; }
         if (tap_in(0, 34, 124, 30)) {                  /* choose KAI or HAIDER */
-            s_pick = s_pick == 0 ? F_HAIDER : s_pick == F_HAIDER ? F_SHOWAIB : 0;
+            s_pick = s_pick == 0 ? F_HAIDER : s_pick == F_HAIDER ? F_SHOWAIB : s_pick == F_SHOWAIB ? F_MASH : 0;
             plat_save("brwl_pick", &s_pick, sizeof s_pick);
             build_player();
             snd_play(700, 900, 60, 0, 0.4f);
@@ -1424,7 +1516,7 @@ void fighter_run(void)
     int best = 0;
     plat_load("brawl_best", &best, sizeof best);
     bs_load();
-    if (!plat_load("brwl_pick", &s_pick, sizeof s_pick) || (s_pick != 0 && s_pick != F_HAIDER && s_pick != F_SHOWAIB)) s_pick = 0;
+    if (!plat_load("brwl_pick", &s_pick, sizeof s_pick) || (s_pick != 0 && s_pick != F_HAIDER && s_pick != F_SHOWAIB && s_pick != F_MASH)) s_pick = 0;
     build_player();
     while (true) {
         if (title_screen(best) < 0) return;
