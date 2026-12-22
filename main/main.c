@@ -214,6 +214,33 @@ uint32_t plat_ms(void)
     return (uint32_t)(esp_timer_get_time() / 1000);
 }
 
+uint32_t plat_us(void) { return (uint32_t)esp_timer_get_time(); }
+
+static SemaphoreHandle_t s_dual_go, s_dual_done;
+static void (*volatile s_dual_fn)(int);
+static void dual_task(void *arg)
+{
+    while (true) {
+        xSemaphoreTake(s_dual_go, portMAX_DELAY);
+        s_dual_fn(1);
+        xSemaphoreGive(s_dual_done);
+    }
+}
+void plat_dual(void (*fn)(int half))
+{
+    if (!s_dual_go) {
+        s_dual_done = xSemaphoreCreateBinary();
+        SemaphoreHandle_t go = xSemaphoreCreateBinary();
+        if (!s_dual_done || !go) { fn(0); fn(1); return; }
+        s_dual_go = go;
+        if (xTaskCreatePinnedToCore(dual_task, "dual", 4096, NULL, 5, NULL, 0) != pdPASS) { s_dual_go = NULL; fn(0); fn(1); return; }
+    }
+    s_dual_fn = fn;
+    xSemaphoreGive(s_dual_go);
+    fn(0);
+    xSemaphoreTake(s_dual_done, portMAX_DELAY);
+}
+
 /* ---------------- Debug console (USB serial) ----------------
  *   S / SF   -> dump the last shown frame as hex at 400x240 (SF: native 800x480 in hi-res games)
  *   T x y    -> inject a tap at (x, y) in 400x240 coordinates

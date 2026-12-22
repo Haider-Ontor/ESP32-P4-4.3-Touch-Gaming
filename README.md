@@ -1,6 +1,6 @@
 # Gaming on ESP32-P4 4.3" Touch
 
-A touch-screen arcade for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. It runs a launcher with six games, all written from scratch in C on ESP-IDF, with no game engine.
+A touch-screen arcade for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. It runs a launcher with seven games, all written from scratch in C on ESP-IDF, with no game engine.
 
 ![Desktop](docs/desktop.png)
 
@@ -18,6 +18,12 @@ A touch-screen arcade for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. It run
 | **Tic-Tac-Toe** | |
 | ![Tic-Tac-Toe](docs/tictactoe.png) | ![Cricket field view](docs/cricket_field_view.png) |
 | ![Starfall](docs/starfall.png) | |
+
+| Hollowroot: by day | Hollowroot: dusk |
+|---|---|
+| ![Hollowroot day](docs/hollowroot_day.png) | ![Hollowroot dusk](docs/hollowroot_dusk.png) |
+| **Hollowroot: night** | **Hollowroot: crafting** |
+| ![Hollowroot night](docs/hollowroot_night.png) | ![Hollowroot crafting](docs/hollowroot_craft.png) |
 
 *These screenshots are real frames captured from the board over USB serial (see [Debug console](#debug-console)).*
 
@@ -124,10 +130,14 @@ Built with zero warnings and flashed to the board; the on-board self-test passes
 
 - **Tank poison gas, wall builder and mech** (built, not yet checked on the board):
   - **Poison gas:** every tank now rolls inside a green toxic cloud. It does **300 damage a second** to every ground enemy inside, ignoring armour, on top of the cannon and ramming.
-  - **Wall builder:** a new 8th turret, 140 credits, with no Armory unlock needed. It raises a wall across the nearest stretch of path, which ground enemies pile up against and batter. The wall has **400 HP at level 1, 880 at level 2 and 1,500 at level 3**. It breaks after **5 seconds**, or sooner if it's beaten down, and is rebuilt **25 seconds** later; a countdown shows over the rubble.
+  - **Wall builder:** a new 8th turret, 140 credits, with no Armory unlock needed. It raises a wall across the nearest stretch of path, which ground enemies pile up against and batter. The wall has **400 HP at level 1, 880 at level 2 and 1,500 at level 3**. It stands until the monsters beat it down and is rebuilt **25 seconds** later; a countdown shows over the rubble.
   - **Mech:** a third choice in the tent's tank menu, for 300 credits, which walks down the path.
     - **Twin machine guns:** **50 damage a bullet** at **8 bullets a second**, then a **2-second reload**.
     - **Shoulder rocket:** **1,500 damage** a shot, sets the target **burning for 3 seconds**, and takes **15 seconds** to reload.
+
+#### Wall update (flashed, not yet play-tested)
+- Walls no longer time out: they stand on the path until the monsters break them, then rebuild after 25 s.
+- A level 3 wall carries two mini turrets (50 damage a round, 2 rounds a second each).
 
 ### CRICKET: *Touch Cricket* (limited-overs cricket)
 An original cricket game built around the classic mobile-cricket feel: a TV-style broadcast view from behind the bowler for every delivery, then an overhead view of the whole ground for running and fielding. All art is drawn in code.
@@ -230,6 +240,18 @@ An original vertical-scrolling shooter at the native 800×480. The play column r
   - A white-out on bombs and boss kills.
   - Synthesised bass-and-lead music that speeds up for bosses.
 - Best score, coins, upgrades and the furthest sector reached are saved. **SECTOR n** on the title continues from there.
+### HOLLOWROOT (jungle survival, checked with a short scripted run on the board)
+Gather by day, build a house, and survive what comes out of an old abandoned jungle at night.
+- **World:** 1200x960 units, generated from a seed and drawn at 800x480. It has giant vine-hung trees, a river with a broken stone bridge, an overgrown temple, a lost camp and a rusted jeep. Mist drifts through it by day; fireflies and watching eyes come out at night.
+- **Resources:** wood, stone, iron, fiber, hide, berries, meat and glowshards. Trees and rocks grow back after a few days.
+- **Swords:** bare hands 1 damage, wood 2, stone 5, iron 10, and the Glowblade 16.
+- **Shields** block part of every hit: wood 20%, stone 35%, iron 50%. **Armor:** hide 10%, wood 15%, stone 25%, iron 35%. An axe, a pick and a healing salve can also be made.
+- **Building:** log and stone walls, doors, floors, campfire, torch, spikes, workbench, forge, bed, and a ready-made 5x4 hut. A closed room gets a thatched roof. Monsters break walls; tap a damaged piece with the same tool to repair it.
+- **Night:** shades, walking dead trees, moss-backed brutes and drifting wisps, with more each night. Campfires burn them.
+- **Goal:** five torn pages are hidden in crates. They lead to a rite at the temple altar and the Hollow King.
+- **Health** is 10 bars. If you fall, you wake at your bed (or the clearing) with half of your materials. The game saves at dusk, at dawn, after building and on quit.
+- **Speed:** about 30 fps by day on the board. The scene is composed in strips of internal RAM, and the ground copy and light pass are split over both cores.
+
 ### CHESS (built, not yet checked on the board)
 - Full rules: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, the 50-move rule and bare-king draws.
 - A built-in alpha-beta engine with six levels: **EASY** (~200), **MEDIUM** (500–700), **HARD** (700–1200), **HARDCORE** (1200–1500), **PRO** (1500–2000) and **MASTER** (2000+). Each level is a target set by search depth, random error and occasional blunders, not a measured rating.
@@ -355,6 +377,7 @@ main/
   cricket_roster.h  teams and players (generated by tools/gen_roster.py)
   fighter.c     BRAWLERS '87
   shooter.c     STARFALL (space shooter)
+  jungle.c      HOLLOWROOT (jungle survival)
   chess.c       CHESS (rules and engine)
   chess_pieces.h  piece sprites (generated by tools/gen_chess_pieces.py)
   ttt.c         TIC TAC TOE

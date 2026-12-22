@@ -160,7 +160,9 @@ static const tier_t TIERS[3] = {
 #define WALL_HP1         400.0f
 #define WALL_HP2         880.0f
 #define WALL_HP3         1500.0f
-#define WALL_UP          5.0f      /* stands for 5 s (or until beaten down) */
+#define WALL_GUN_DMG     50.0f     /* level-3 wall: each mini turret round */
+#define WALL_GUN_RATE    2.0f      /* rounds a second per mini turret */
+#define WALL_GUN_RANGE   55.0f
 #define WALL_DOWN        25.0f     /* rebuilt 25 s after it breaks */
 #define WALL_HIT         30.0f     /* damage per second each blocked enemy does to it */
 #define WALL_HIT_BIG     250.0f    /* bosses and semi-bosses */

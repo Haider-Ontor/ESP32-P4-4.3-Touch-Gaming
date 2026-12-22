@@ -16,6 +16,7 @@ static inline uint16_t blend50(uint16_t a, uint16_t b)
 
 /* Render scale: 1 = 400x240 buffer, 2 = native 800x480 buffer. Coordinates stay logical. */
 extern int g_gs, g_gw, g_gh;          /* scale, buffer width, buffer height */
+extern int g_clip0, g_clip1;          /* rows outside [clip0, clip1) are skipped: lets a game draw in strips */
 void gfx_set_scale(int s);
 void disc_f(float cx, float cy, float r, uint16_t c);           /* sub-pixel shapes */
 void disc_blend_f(float cx, float cy, float r, uint16_t c);

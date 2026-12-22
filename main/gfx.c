@@ -29,6 +29,7 @@ uint16_t shade565(uint16_t c, float k)
  * Games always use 400x240 logical coordinates. At scale 2 the buffer is the panel's
  * native 800x480 and every primitive rasterises at full resolution (smoother shapes). */
 int g_gs = 1, g_gw = SCR_W, g_gh = SCR_H;
+int g_clip0 = 0, g_clip1 = 1 << 30;
 
 void gfx_set_scale(int s)
 {
@@ -40,7 +41,7 @@ void gfx_set_scale(int s)
 /* native-pixel spans */
 static inline void n_span(int y, int x0, int x1, uint16_t c)
 {
-    if ((unsigned)y >= (unsigned)g_gh) return;
+    if ((unsigned)y >= (unsigned)g_gh || y < g_clip0 || y >= g_clip1) return;
     if (x0 < 0) x0 = 0;
     if (x1 > g_gw) x1 = g_gw;
     uint16_t *p = g_scr + y * g_gw;
@@ -49,7 +50,7 @@ static inline void n_span(int y, int x0, int x1, uint16_t c)
 
 static inline void n_span_blend(int y, int x0, int x1, uint16_t c)
 {
-    if ((unsigned)y >= (unsigned)g_gh) return;
+    if ((unsigned)y >= (unsigned)g_gh || y < g_clip0 || y >= g_clip1) return;
     if (x0 < 0) x0 = 0;
     if (x1 > g_gw) x1 = g_gw;
     uint16_t *p = g_scr + y * g_gw;
@@ -126,6 +127,8 @@ static void n_ellipse(float cx, float cy, float rx, float ry, uint16_t c, bool b
 {
     if (rx <= 0 || ry <= 0) return;
     int y0 = (int)floorf(cy - ry), y1 = (int)ceilf(cy + ry);
+    if (y0 < g_clip0) y0 = g_clip0;
+    if (y1 >= g_clip1) y1 = g_clip1 - 1;
     for (int y = y0; y <= y1; y++) {
         float dy = (y + 0.5f - cy) / ry;
         float t = 1.0f - dy * dy;
@@ -220,7 +223,7 @@ void ellipse_blend_f(float cx, float cy, float rx, float ry, uint16_t c)
 void pset_f(float x, float y, uint16_t c)       /* one native pixel */
 {
     int nx = (int)(x * g_gs), ny = (int)(y * g_gs);
-    if ((unsigned)nx < (unsigned)g_gw && (unsigned)ny < (unsigned)g_gh) g_scr[ny * g_gw + nx] = c;
+    if ((unsigned)nx < (unsigned)g_gw && (unsigned)ny < (unsigned)g_gh && ny >= g_clip0 && ny < g_clip1) g_scr[ny * g_gw + nx] = c;
 }
 
 void ring(int cx, int cy, int r, uint16_t c)
@@ -270,6 +273,8 @@ void tri(float x0, float y0, float x1, float y1, float x2, float y2, uint16_t c)
     int ys = (int)ceilf(y0), ye = (int)ceilf(y2);
     if (ys < 0) ys = 0;
     if (ye > g_gh) ye = g_gh;
+    if (ys < g_clip0) ys = g_clip0;
+    if (ye > g_clip1) ye = g_clip1;
     for (int y = ys; y < ye; y++) {
         float xa = x0 + (x2 - x0) * (y - y0) / (y2 - y0);
         float xb = (y < y1) ? (y1 - y0 > 0 ? x0 + (x1 - x0) * (y - y0) / (y1 - y0) : x0)

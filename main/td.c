@@ -66,7 +66,7 @@ static const tdef_t TDEF[T_COUNT] = {
     { "LASER",       220, 84, 0,     80, 0,  true,  true,  true,  200, "BEAM HEATS UP. IGNORES ARMOR" },
     { "ROCKET",      320, 112, 0.9f, 95, 18, true,  true,  false, 300, "HOMING PAIR. AIR + GROUND" },
     { "DRONE",       200, DRONE_LEASH, 6.0f, 8, DRONE_SPLASH, true, true, false, 250, "FLIES 20S. FIRE ROUNDS+ROCKET" },
-    { "WALL BUILDER", 140, 40, 0,     0, 0,  false, false, false, 0,   "WALL ON THE PATH. UP 5S, BACK IN 25S" },
+    { "WALL BUILDER", 140, 40, 0,     0, 0,  false, false, false, 0,   "WALL ON THE PATH. LV3: MINI GUNS" },
 };
 
 static int upgrade_cost(int type, int lvl) { return lvl == 1 ? TDEF[type].cost * 4 / 5 : TDEF[type].cost * 6 / 5; }
@@ -262,7 +262,8 @@ typedef struct {
     float rcool;        /* rocket cooldown */
     float orbit;
     /* wall builder */
-    float wall_s, wall_hp, wall_t;   /* wall position on the path, its HP, time left up / until rebuilt */
+    float wall_s, wall_hp, wall_t;   /* wall position on the path, its HP, time until rebuilt */
+    float wall_gcd[2], wall_tr[2], wall_tx[2], wall_ty[2], wall_ga[2];   /* lv3 mini turrets: cooldown, tracer, target, aim */
     bool wall_on;
 } tower_t;
 
@@ -998,6 +999,7 @@ static void incendiary(float x, float y, float r, float dmg, float burn_dps)
 }
 
 /* ---- wall builder: raises a wall across the nearest stretch of path ---- */
+static int tank_target(float x, float y, float r);
 static float wall_maxhp(int lvl) { return lvl >= 3 ? WALL_HP3 : lvl == 2 ? WALL_HP2 : WALL_HP1; }
 static void update_wall(tower_t *t, float dt)
 {
@@ -1015,7 +1017,7 @@ static void update_wall(tower_t *t, float dt)
     float x, y;
     path_at(t->wall_s, &x, &y, NULL, NULL);
     if (t->wall_on) {
-        if (t->wall_t <= 0 || t->wall_hp <= 0) {            /* crumbles after 5 s or when beaten down */
+        if (t->wall_hp <= 0) {                              /* stands until the monsters beat it down */
             t->wall_on = false;
             t->wall_t = WALL_DOWN;
             for (int k = 0; k < 14; k++) particle(x + rndr(-8, 8), y - rndr(2, 10), rndr(-40, 40), rndr(-60, -10), 0.6f, rnd() & 1 ? RGB(150, 140, 120) : RGB(100, 92, 80), 2, true);
@@ -1023,10 +1025,28 @@ static void update_wall(tower_t *t, float dt)
         }
     } else if (t->wall_t <= 0) {                            /* rebuilt */
         t->wall_on = true;
-        t->wall_t = WALL_UP;
+        t->wall_t = 0;
         t->wall_hp = wall_maxhp(t->lvl);
         for (int k = 0; k < 8; k++) particle(x + rndr(-8, 8), y, rndr(-10, 10), rndr(-30, -10), 0.4f, RGB(200, 180, 140), 1, false);
         snd_play(180, 320, 200, 0.4f, 0.4f);
+    }
+    /* level 3: two mini turrets ride on the wall */
+    if (t->wall_on && t->lvl >= 3) {
+        float nx, ny;
+        path_at(t->wall_s, &x, &y, &nx, &ny);
+        for (int g = 0; g < 2; g++) {
+            float gx = x + nx * (g ? 6 : -6), gy = y - 8 + ny * (g ? 6 : -6);
+            if (t->wall_tr[g] > 0) t->wall_tr[g] -= dt;
+            if (t->wall_gcd[g] > 0) { t->wall_gcd[g] -= dt; continue; }
+            int k = tank_target(gx, gy, WALL_GUN_RANGE);
+            if (k < 0) continue;
+            t->wall_gcd[g] = 1.0f / WALL_GUN_RATE;
+            t->wall_ga[g] = atan2f(en[k].y - 5 - gy, en[k].x - gx);
+            t->wall_tx[g] = en[k].x; t->wall_ty[g] = en[k].y - 5; t->wall_tr[g] = 0.06f;
+            damage(&en[k], WALL_GUN_DMG, false);
+            particle(en[k].x + rndr(-2, 2), en[k].y - 5, rndr(-20, 20), rndr(-30, 0), 0.15f, RGB(255, 230, 140), 1, false);
+            snd_play(1000, 500, 25, 0.5f, 0.12f);
+        }
     }
 }
 /* an up wall stops ground enemies just short of it; they batter it while they wait */
@@ -2368,9 +2388,22 @@ static void draw_walls(void)
             quad(x, y - 4, a, 11, 2.4f, c);
             quad(x, y - 6, a, 11, 1.4f, shade565(c, 1.25f));
             for (int k = -2; k <= 2; k++) disc_f(x + nx * k * 4.4f, y - 4 + ny * k * 4.4f, 0.6f, shade565(c, 0.5f));
+            if (t->lvl >= 3) {
+                for (int g = 0; g < 2; g++) {
+                    float gx = x + nx * (g ? 6 : -6), gy = y - 8 + ny * (g ? 6 : -6);
+                    float ca = cosf(t->wall_ga[g]), sa = sinf(t->wall_ga[g]);
+                    disc_f(gx, gy, 2.2f, RGB(60, 66, 76));
+                    thick_line(gx, gy, gx + ca * 5, gy + sa * 5, 1.2f, RGB(30, 32, 38));
+                    disc_f(gx, gy - 0.5f, 1.0f, RGB(120, 130, 150));
+                    if (t->wall_tr[g] > 0) {
+                        disc_f(gx + ca * 6, gy + sa * 6, 1.3f, RGB(255, 230, 120));
+                        line((int)(gx + ca * 6), (int)(gy + sa * 6), (int)t->wall_tx[g], (int)t->wall_ty[g], RGB(255, 220, 120));
+                    }
+                }
+            }
             float f = fmaxf(0, t->wall_hp) / wall_maxhp(t->lvl);
-            rect((int)x - 8, (int)y - 13, 16, 2, RGB(40, 20, 10));
-            rect((int)x - 8, (int)y - 13, (int)(16 * f + 0.5f), 2, f > 0.35f ? RGB(220, 200, 90) : RGB(230, 90, 60));
+            rect((int)x - 8, (int)y - 15, 16, 2, RGB(40, 20, 10));
+            rect((int)x - 8, (int)y - 15, (int)(16 * f + 0.5f), 2, f > 0.35f ? RGB(220, 200, 90) : RGB(230, 90, 60));
         } else {
             for (int k = -2; k <= 2; k++) disc_f(x + nx * k * 4.2f + (k & 1), y - 1 + ny * k * 4.2f, 1.6f, RGB(110, 100, 86));   /* rubble */
             char b[12];

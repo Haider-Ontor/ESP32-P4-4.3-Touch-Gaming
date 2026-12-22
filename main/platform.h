@@ -21,6 +21,9 @@ void     plat_get_touch(touch_state_t *t);   /* coordinates in 400x240 space */
 void     plat_present(void);
 void     plat_set_hires(bool on);           /* native 800x480 rendering (gfx scale 2) */
 uint32_t plat_ms(void);
+uint32_t plat_us(void);
+/* split a full-screen pass over both cores: fn(0) runs here, fn(1) on the other core; returns when both are done */
+void     plat_dual(void (*fn)(int half));
 
 /* Sound: a small pool of synth voices.
  * freq0 -> freq1 sweep over ms, noise 0..1 mixes in white noise, vol 0..1 */

@@ -12,6 +12,7 @@ void fighter_run(void); /* fighter.c */
 void cricket_run(void); /* cricket.c */
 void chess_run(void);   /* chess.c */
 void shooter_run(void); /* shooter.c */
+void jungle_run(void);  /* jungle.c */
 
 #define ICON 64
 
@@ -158,6 +159,23 @@ static void icon_shooter(int x, int y, uint32_t t)
     tri(x + 46, y + 22, x + 40, y + 12, x + 52, y + 12, RGB(220, 80, 80));
 }
 
+static void icon_jungle(int x, int y, uint32_t t)
+{
+    icon_frame(x, y, RGB(30, 74, 66), RGB(8, 24, 18));
+    disc(x + 44, y + 16, 8, RGB(226, 230, 196));                    /* moon */
+    for (int i = 0; i < 3; i++) {                                   /* trees in the mist */
+        int tx = x + 12 + i * 20, ty = y + 50;
+        uint16_t c = i == 1 ? RGB(34, 74, 58) : RGB(14, 40, 26);
+        rect(tx - 2, ty - 26, 4, 26, RGB(52, 38, 26));
+        disc(tx, ty - 28, 9, c); disc(tx - 5, ty - 23, 6, c); disc(tx + 5, ty - 23, 6, shade565(c, 0.8f));
+    }
+    rect(x + 21, y + 40, 22, 14, RGB(132, 94, 56));                 /* the hut with its fire lit */
+    for (int i = 0; i < 3; i++) rect(x + 21, y + 43 + i * 4, 22, 1, RGB(84, 58, 36));
+    tri(x + 17, y + 41, x + 47, y + 41, x + 32, y + 29, RGB(150, 126, 68));
+    rect(x + 29, y + 45, 6, 9, (t / 130) & 1 ? RGB(255, 190, 80) : RGB(246, 160, 56));
+    if (t % 2600 > 180) { rect(x + 7, y + 40, 2, 2, RGB(255, 70, 50)); rect(x + 11, y + 40, 2, 2, RGB(255, 70, 50)); }
+}
+
 static void icon_settings(int x, int y, uint32_t t)
 {
     icon_frame(x, y, RGB(110, 115, 130), RGB(60, 62, 75));
@@ -224,7 +242,7 @@ typedef struct {
     int id;
 } app_t;
 
-enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET, APP_CHESS, APP_SHOOTER };
+enum { APP_TD, APP_FIGHT, APP_TTT, APP_SETTINGS, APP_CRICKET, APP_CHESS, APP_SHOOTER, APP_JUNGLE };
 
 static void status_bar(void)
 {
@@ -269,8 +287,8 @@ static void settings_screen(void)
         rect(124, 111, snd_get_volume() * 152 / 100, 4, RGB(255, 220, 60));
 
         round_rect(60, 140, 280, 46, 8, RGB(40, 40, 70));
-        text(76, 150, "GAMES: TOWER, CRICKET, BRAWLERS '87,", 1, RGB(200, 200, 220));
-        text(76, 164, "CHESS, TIC TAC TOE. BACK = DESKTOP", 1, RGB(200, 200, 220));
+        text(76, 150, "GAMES: TOWER, CRICKET, BRAWLERS, STARFALL,", 1, RGB(200, 200, 220));
+        text(76, 164, "HOLLOWROOT, CHESS, TIC TAC TOE", 1, RGB(200, 200, 220));
 
         round_rect(90, 200, 100, 28, 8, RGB(60, 140, 200));
         text_center(140, 210, "TEST", 2, WHITE);
@@ -297,12 +315,13 @@ void app_run(void)
 {
     plat_set_hires(true);
     build_wallpaper();
-    app_t apps[7];
+    app_t apps[8];
     int n = 0;
     apps[n++] = (app_t){ "TOWER", icon_td, APP_TD };
     apps[n++] = (app_t){ "CRICKET", icon_cricket, APP_CRICKET };
     apps[n++] = (app_t){ "BRAWLERS", icon_fight, APP_FIGHT };
     apps[n++] = (app_t){ "STARFALL", icon_shooter, APP_SHOOTER };
+    apps[n++] = (app_t){ "HOLLOWROOT", icon_jungle, APP_JUNGLE };
     apps[n++] = (app_t){ "CHESS", icon_chess, APP_CHESS };
     apps[n++] = (app_t){ "TIC TAC TOE", icon_ttt, APP_TTT };
     apps[n++] = (app_t){ "SETTINGS", icon_settings, APP_SETTINGS };
@@ -315,8 +334,8 @@ void app_run(void)
         blit(s_wall);
         status_bar();
 
-        /* two rows: 4 + 2, centred */
-        int ax[7], ay[7];
+        /* two rows of 4, centred */
+        int ax[8], ay[8];
         for (int i = 0; i < n; i++) {
             int row = i / 4, inrow = row ? n - 4 : 4, col = i % 4;
             ax[i] = (SCR_W - (inrow * ICON + (inrow - 1) * 30)) / 2 + col * (ICON + 30);
@@ -351,6 +370,9 @@ void app_run(void)
                 break;
             case APP_SHOOTER:
                 shooter_run();
+                break;
+            case APP_JUNGLE:
+                jungle_run();
                 break;
             case APP_SETTINGS:
                 settings_screen();
